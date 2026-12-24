@@ -18,9 +18,9 @@ import com.adataptivescale.rosetta.source.core.SourceGeneratorFactory;
 import org.junit.Rule;
 import org.junit.jupiter.api.*;
 import org.testcontainers.containers.JdbcDatabaseContainer;
-import org.testcontainers.containers.OracleContainer;
+import org.testcontainers.oracle.OracleContainer;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.shaded.com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.testcontainers.utility.DockerImageName;
 
 import java.sql.Connection;
@@ -37,7 +37,7 @@ import static org.junit.Assert.assertSame;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class OracleDDLIntegrationTest{
 
-    private static String IMAGE = "gvenzl/oracle-xe";
+    private static String IMAGE = "gvenzl/oracle-free:slim-faststart";
     private static String USERNAME = "system";
     private static String PASSWORD = "123abcD";
     private static String DB_TYPE = "oracle";

@@ -1,0 +1,196 @@
+package integration;
+
+import com.adaptivescale.rosetta.common.DriverManagerDriverProvider;
+import com.adaptivescale.rosetta.common.models.Database;
+import com.adaptivescale.rosetta.common.models.input.Connection;
+import com.adaptivescale.rosetta.ddl.DDLFactory;
+import com.adaptivescale.rosetta.ddl.change.model.Change;
+import com.adaptivescale.rosetta.transfer.TableTransferResult;
+import com.adaptivescale.rosetta.transfer.TableTransferResult.Status;
+import com.adaptivescale.rosetta.transfer.TransferFactory;
+import com.adaptivescale.rosetta.transfer.TransferResult;
+import com.adaptivescale.rosetta.translator.TranslatorFactory;
+import com.adataptivescale.rosetta.source.core.SourceGeneratorFactory;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.mysql.MySQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Copies data between a real PostgreSQL and a real MySQL, going through the same steps a user
+ * runs: extract the source, translate the model, create the tables on the target, transfer.
+ */
+@Testcontainers
+public class TransferIntegrationTest {
+
+    @Container
+    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16-alpine");
+
+    @Container
+    private static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4").withUsername("root");
+
+    @Test
+    @DisplayName("Postgres to MySQL: common types, money, inet and foreign key order")
+    void postgresToMySql() throws Exception {
+        Connection postgres = postgresConnection("shop");
+        Connection mysql = mysqlConnection();
+        runOnPostgres("CREATE SCHEMA shop;"
+                + "CREATE TABLE shop.customer (id int PRIMARY KEY, name varchar(50) NOT NULL, balance money, ip inet,"
+                + " active boolean, born date, seen timestamp, note text, photo bytea, settings json);"
+                + "CREATE TABLE shop.account_order (id int PRIMARY KEY, customer_id int NOT NULL REFERENCES shop.customer(id), items int);"
+                + "CREATE TABLE shop.big_number (id int PRIMARY KEY, amount bigint);"
+                + "INSERT INTO shop.customer VALUES (1, 'Ada', 1234.50, '192.168.1.10', true, '1990-05-17',"
+                + " '2024-02-29 13:14:15', 'first', '\\xcafe', '{\"plan\": \"pro\"}');"
+                + "INSERT INTO shop.customer VALUES (2, 'Bob', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);"
+                + "INSERT INTO shop.account_order VALUES (10, 1, 3);"
+                + "INSERT INTO shop.account_order VALUES (11, 2, 1);"
+                + "INSERT INTO shop.big_number VALUES (1, 9007199254740993);");
+
+        Database sourceModel = extract(postgres);
+        Database targetModel = TranslatorFactory.translator("postgres", "mysql").translate(sourceModel);
+        createTables(mysql, targetModel);
+
+        TransferResult result = TransferFactory.transfer(postgres, mysql, new DriverManagerDriverProvider())
+                .transfer(sourceModel, targetModel);
+
+        // The order table sorts first by name but references the customer table, so it must come after it.
+        List<String> processed = result.getTables().stream()
+                .map(TableTransferResult::getTableName)
+                .collect(Collectors.toList());
+        assertEquals(3, processed.size());
+        assertTrue(processed.indexOf("customer") < processed.indexOf("account_order"), processed.toString());
+        TableTransferResult customer = result.getTables().get(processed.indexOf("customer"));
+        TableTransferResult order = result.getTables().get(processed.indexOf("account_order"));
+        TableTransferResult bigNumber = result.getTables().get(processed.indexOf("big_number"));
+        assertEquals(Status.COPIED, customer.getStatus(), customer.getMessage());
+        assertEquals(Status.COPIED, order.getStatus(), order.getMessage());
+        assertEquals(2, customer.getRows());
+        assertEquals(2, order.getRows());
+
+        assertEquals("Ada|1234.5|192.168.1.10|1|1990-05-17|2024-02-29 13:14:15|first|CAFE|pro",
+                onMySql("SELECT CONCAT_WS('|', name, balance, INET_NTOA(ip), active, born, seen, note, HEX(photo),"
+                        + " JSON_UNQUOTE(JSON_EXTRACT(settings, '$.plan'))) FROM shop.customer WHERE id = 1"));
+        assertEquals("1", onMySql("SELECT COUNT(*) FROM shop.customer WHERE id = 2 AND balance IS NULL AND ip IS NULL"
+                + " AND active IS NULL AND born IS NULL AND seen IS NULL AND note IS NULL AND photo IS NULL AND settings IS NULL"));
+        assertEquals("4", onMySql("SELECT SUM(items) FROM shop.account_order"));
+
+        // The translation sends a Postgres bigint to a MySQL int. A value that is too large for it
+        // must stop that table and leave it empty; it must not be cut down to something else.
+        assertEquals(Status.FAILED, bigNumber.getStatus());
+        assertTrue(bigNumber.getMessage().contains("Out of range"), bigNumber.getMessage());
+        assertEquals("0", onMySql("SELECT COUNT(*) FROM shop.big_number"));
+        assertTrue(result.hasFailures());
+    }
+
+    @Test
+    @DisplayName("MySQL to Postgres: common types, year and true/false flags")
+    void mySqlToPostgres() throws Exception {
+        Connection mysql = mysqlConnection();
+        Connection postgres = postgresConnection(MYSQL.getDatabaseName());
+        runOnMySql("CREATE TABLE item (id int PRIMARY KEY, name varchar(40) NOT NULL, made year, in_stock tinyint(1),"
+                + " created datetime, quantity int, picture blob, kind enum('small','large'))");
+        runOnMySql("INSERT INTO item VALUES (1, 'Lamp', 2024, 1, '2024-02-29 13:14:15', 7, x'CAFE', 'large')");
+        runOnMySql("INSERT INTO item VALUES (2, 'Desk', NULL, NULL, NULL, NULL, NULL, NULL)");
+
+        Database sourceModel = extract(mysql);
+        Database targetModel = TranslatorFactory.translator("mysql", "postgres").translate(sourceModel);
+        createTables(postgres, targetModel);
+
+        TransferResult result = TransferFactory.transfer(mysql, postgres, new DriverManagerDriverProvider())
+                .transfer(sourceModel, targetModel);
+
+        TableTransferResult item = result.getTables().get(0);
+        assertEquals(Status.COPIED, item.getStatus(), item.getMessage());
+        assertEquals(2, item.getRows());
+        String schema = "\"" + MYSQL.getDatabaseName() + "\"";
+        assertEquals("Lamp|2024|1|2024-02-29 13:14:15|7|cafe|large",
+                onPostgres("SELECT concat_ws('|', name, made, in_stock, created, quantity, encode(picture, 'hex'), kind)"
+                        + " FROM " + schema + ".item WHERE id = 1"));
+        assertEquals("1", onPostgres("SELECT count(*) FROM " + schema + ".item WHERE id = 2 AND made IS NULL"
+                + " AND in_stock IS NULL AND created IS NULL AND quantity IS NULL AND picture IS NULL AND kind IS NULL"));
+    }
+
+    private static Connection postgresConnection(String schema) {
+        Connection connection = new Connection();
+        connection.setName("postgres");
+        connection.setDbType("postgres");
+        connection.setDatabaseName(POSTGRES.getDatabaseName());
+        connection.setSchemaName(schema);
+        connection.setUrl(POSTGRES.getJdbcUrl());
+        connection.setUserName(POSTGRES.getUsername());
+        connection.setPassword(POSTGRES.getPassword());
+        return connection;
+    }
+
+    private static Connection mysqlConnection() {
+        Connection connection = new Connection();
+        connection.setName("mysql");
+        connection.setDbType("mysql");
+        connection.setDatabaseName(MYSQL.getDatabaseName());
+        connection.setUrl(MYSQL.getJdbcUrl());
+        connection.setUserName(MYSQL.getUsername());
+        connection.setPassword(MYSQL.getPassword());
+        return connection;
+    }
+
+    private static Database extract(Connection connection) throws Exception {
+        return SourceGeneratorFactory.sourceGenerator(connection).generate(connection);
+    }
+
+    /** Creates the tables of a model on a database, the way the apply command does. */
+    private static void createTables(Connection target, Database model) throws Exception {
+        Database current = extract(target);
+        List<Change<?>> changes = DDLFactory.changeFinderForDatabaseType(target.getDbType()).findChanges(model, current);
+        String ddl = DDLFactory.changeHandler(target.getDbType()).createDDLForChanges(changes);
+        DDLFactory.executor(target, new DriverManagerDriverProvider()).execute(ddl);
+    }
+
+    private static void runOnPostgres(String statements) throws SQLException {
+        try (java.sql.Connection jdbc = DriverManager.getConnection(
+                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+             Statement statement = jdbc.createStatement()) {
+            statement.execute(statements);
+        }
+    }
+
+    private static void runOnMySql(String statement) throws SQLException {
+        try (java.sql.Connection jdbc = DriverManager.getConnection(
+                MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword());
+             Statement jdbcStatement = jdbc.createStatement()) {
+            jdbcStatement.execute(statement);
+        }
+    }
+
+    private static String onPostgres(String query) throws SQLException {
+        try (java.sql.Connection jdbc = DriverManager.getConnection(
+                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())) {
+            return firstValue(jdbc, query);
+        }
+    }
+
+    private static String onMySql(String query) throws SQLException {
+        try (java.sql.Connection jdbc = DriverManager.getConnection(
+                MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword())) {
+            return firstValue(jdbc, query);
+        }
+    }
+
+    private static String firstValue(java.sql.Connection jdbc, String query) throws SQLException {
+        try (Statement statement = jdbc.createStatement(); ResultSet rows = statement.executeQuery(query)) {
+            assertTrue(rows.next(), "no row returned by: " + query);
+            return rows.getString(1);
+        }
+    }
+}

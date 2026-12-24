@@ -18,10 +18,15 @@ import java.util.Collection;
         type = RosettaModuleTypes.TABLE_EXTRACTOR
 )
 public class DuckDBTablesExtractor extends DefaultTablesExtractor {
+
+    private static final String BASE_TABLE = "BASE TABLE";
+
     public Collection<Table> extract(Connection target, java.sql.Connection connection) throws SQLException {
         DatabaseMetaData metaData = connection.getMetaData();
 
-        ResultSet resultSet = metaData.getTables(target.getDatabaseName(), target.getSchemaName(), null, ArrayUtils.toArray("BASE TABLE"));
+        // DuckDB drivers before 2.0 call an ordinary table "BASE TABLE", newer ones "TABLE".
+        ResultSet resultSet = metaData.getTables(target.getDatabaseName(), target.getSchemaName(), null,
+                ArrayUtils.toArray(BASE_TABLE, "TABLE"));
 
         Collection<Table> tables = new ArrayList<>();
 
@@ -29,6 +34,8 @@ public class DuckDBTablesExtractor extends DefaultTablesExtractor {
             if (!target.getTables().isEmpty() &&
                     !target.getTables().contains(resultSet.getString("TABLE_NAME"))) continue;
             Table table = map(resultSet);
+            // Keep the name older drivers used, so models extracted before and after a driver update are identical.
+            table.setType(BASE_TABLE);
             tables.add(table);
         }
 

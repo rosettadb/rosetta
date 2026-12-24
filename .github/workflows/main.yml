@@ -13,12 +13,7 @@ jobs:
       - uses: actions/setup-java@v3
         with:
           distribution: temurin
-          java-version: "11.0.15"
-
-      - name: Setup Gradle
-        uses: gradle/gradle-build-action@v2
-        with:
-          gradle-version: 7.5
+          java-version: "21"
 
       - name: Login to DockerHub
         uses: docker/login-action@v2
@@ -27,10 +22,10 @@ jobs:
           password: ${{ secrets.DOCKER_PASS }}
 
       - name: Run tests
-        run: gradle test
+        run: ./gradlew test
 
       - name: Build binaries
-        run: gradle binary:runtimeZip binary:runtimeZipWithDrivers
+        run: ./gradlew binary:runtimeZip binary:runtimeZipWithDrivers
 
       - name: Build docker image
         run: 'scripts/docker.sh'

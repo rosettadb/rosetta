@@ -1,24 +1,16 @@
 plugins {
     id 'java'
-    id 'com.adarshr.test-logger' version '3.2.0'
+    id 'com.adarshr.test-logger' version '4.0.0'
 }
 
-repositories {
-    mavenCentral()
-}
-
+// The release scripts read the project version from the line below (scripts/version.sh).
 allprojects {
     group = 'com.adaptivescale'
     version = '2.10.1'
-    sourceCompatibility = 11
-    targetCompatibility = 11
-}
 
-dependencies {
-    implementation group: 'com.fasterxml.jackson.core', name: 'jackson-databind', version: '2.13.3'
-
-    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.7.0'
-    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.7.0'
+    repositories {
+        mavenCentral()
+    }
 }
 
 jar {
@@ -27,35 +19,53 @@ jar {
     }
 }
 
+// Version list from gradle/libs.versions.toml, made visible to the shared block below.
+def catalog = libs
+
 subprojects {
     apply plugin: 'java'
     apply plugin: 'maven-publish'
     apply plugin: 'com.adarshr.test-logger'
 
-    sourceCompatibility = 11
-    targetCompatibility = 11
-
     java {
+        // The build always uses Java 21, downloaded automatically when it is not installed.
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(21)
+        }
         withSourcesJar()
         withJavadocJar()
     }
 
+    // The modules are also used as libraries, so the published classes stay usable from Java 11.
+    tasks.named('compileJava') {
+        options.release = 11
+    }
+
+    dependencies {
+        compileOnly catalog.lombok
+        annotationProcessor catalog.lombok
+
+        testImplementation platform(catalog.junit.bom)
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+
+    tasks.withType(Test).configureEach {
+        useJUnitPlatform()
+    }
+
+    // Comments in the code are not written as strict Javadoc; do not fail the build on them.
+    tasks.withType(Javadoc).configureEach {
+        options.addStringOption('Xdoclint:none', '-quiet')
+    }
+
     publishing {
         publications {
+            // Group, name and version default to the project's own values.
             maven(MavenPublication) {
-                groupId project.group
-                artifactId project.name
-                version project.version
                 from components.java
             }
         }
-    }
-}
-
-test {
-    useJUnitPlatform()
-    testLogging {
-        showStandardStreams = true
     }
 }
 

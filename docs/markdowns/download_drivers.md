@@ -2,16 +2,20 @@
 You need the JDBC drivers to connect to the sources/targets that you will use with the rosetta tool.
 The JDBC drivers for the rosetta supported databases can be downloaded from the following URLs:
 
-- [BigQuery JDBC 4.2](https://storage.googleapis.com/simba-bq-release/jdbc/SimbaJDBCDriverforGoogleBigQuery42_1.3.0.1001.zip)
-- [Snowflake JDBC 3.13.19](https://repo1.maven.org/maven2/net/snowflake/snowflake-jdbc/3.13.19/snowflake-jdbc-3.13.19.jar)
-- [Postgresql JDBC 42.3.7](https://jdbc.postgresql.org/download/postgresql-42.3.7.jar)
-- [MySQL JDBC 8.0.30](https://dev.mysql.com/get/Downloads/Connector-J/mysql-connector-java-8.0.30.zip)
+- [BigQuery JDBC 4.2 (Simba 1.9.0)](https://storage.googleapis.com/simba-bq-release/jdbc/SimbaJDBCDriverforGoogleBigQuery42_1.9.0.1001.zip)
+- [Snowflake JDBC 4.4.2](https://repo1.maven.org/maven2/net/snowflake/snowflake-jdbc/4.4.2/snowflake-jdbc-4.4.2.jar)
+- [Postgresql JDBC 42.7.15](https://jdbc.postgresql.org/download/postgresql-42.7.15.jar)
+- [MySQL JDBC 26.10.0](https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/26.10.0/mysql-connector-j-26.10.0.jar)
 - [Kinetica JDBC 7.1.7.7](https://github.com/kineticadb/kinetica-client-jdbc/archive/refs/tags/v7.1.7.7.zip)
-- [Google Cloud Spanner JDBC 2.6.2](https://search.maven.org/remotecontent?filepath=com/google/cloud/google-cloud-spanner-jdbc/2.6.2/google-cloud-spanner-jdbc-2.6.2-single-jar-with-dependencies.jar)
-- [SQL Server JDBC 12.2.0](https://go.microsoft.com/fwlink/?linkid=2223050)
-- [DB2 JDBC jcc4](https://repo1.maven.org/maven2/com/ibm/db2/jcc/db2jcc/db2jcc4/db2jcc-db2jcc4.jar)
-- [Oracle JDBC 23.2.0.0](https://download.oracle.com/otn-pub/otn_software/jdbc/232-DeveloperRel/ojdbc11.jar)
-- [Redshift JDBC 42-2.1.0.30](https://s3.amazonaws.com/redshift-downloads/drivers/jdbc/2.1.0.30/redshift-jdbc42-2.1.0.30.jar)
+- [Google Cloud Spanner JDBC 2.53.0](https://repo1.maven.org/maven2/com/google/cloud/google-cloud-spanner-jdbc/2.53.0/google-cloud-spanner-jdbc-2.53.0-single-jar-with-dependencies.jar)
+- [SQL Server JDBC 13.6.3](https://repo1.maven.org/maven2/com/microsoft/sqlserver/mssql-jdbc/13.6.3.jre11/mssql-jdbc-13.6.3.jre11.jar)
+- [DB2 JDBC 12.1.5.0](https://repo1.maven.org/maven2/com/ibm/db2/jcc/12.1.5.0/jcc-12.1.5.0.jar)
+- [Oracle JDBC 23.26.4.0.0](https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc11/23.26.4.0.0/ojdbc11-23.26.4.0.0.jar)
+- [Redshift JDBC 2.3.1](https://s3.amazonaws.com/redshift-downloads/drivers/jdbc/2.3.1/redshift-jdbc42-2.3.1.jar)
+- [DuckDB JDBC 2.0.1.0](https://repo1.maven.org/maven2/org/duckdb/duckdb_jdbc/2.0.1.0/duckdb_jdbc-2.0.1.0.jar)
+- [Databricks JDBC 3.5.0](https://repo1.maven.org/maven2/com/databricks/databricks-jdbc/3.5.0/databricks-jdbc-3.5.0.jar)
+
+Put only the drivers you use into the drivers folder. Some drivers bring their own copies of the same libraries (for example BigQuery and Google Cloud Spanner), and those can clash when both are present.
 
 ### Example connection string configurations for databases
 

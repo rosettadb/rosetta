@@ -17,14 +17,12 @@ import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.jupiter.api.*;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.shaded.com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.util.List;
 
 import static org.junit.Assert.*;
 
-@Ignore
-@Disabled
 @Testcontainers
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class RedshiftDDLIntegrationTest {

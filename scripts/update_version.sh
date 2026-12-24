@@ -29,13 +29,11 @@ update_version() {
     echo "Updating version $APP_VERSION to $VERSION_BUMP"
 
     printf '%s\n' "%s/version =.*/version = \'$VERSION_BUMP\'/g" 'x' | ex build.gradle
-    printf '%s\n' "%s/version =.*/version = \"$VERSION_BUMP\",/g" 'x' | ex cli/src/main/java/com/adaptivescale/rosetta/cli/Cli.java
 
     # Commit and push version bump
     git config --local user.name "github-actions[bot]"
     git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
     git add build.gradle
-    git add cli/src/main/java/com/adaptivescale/rosetta/cli/Cli.java
     git commit -m "Version bump: ${BUILD_VERSION} to ${VERSION_BUMP}"
     git push --set-upstream origin $BRANCH_NAME
     APP_VERSION=$VERSION_BUMP

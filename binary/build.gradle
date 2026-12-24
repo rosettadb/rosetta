@@ -1,12 +1,7 @@
 import org.beryx.runtime.util.Util
 
 plugins {
-    id 'java'
-    id 'org.beryx.runtime' version '1.12.6'
-}
-
-repositories {
-    mavenCentral()
+    id 'org.beryx.runtime' version '2.0.1'
 }
 
 dependencies {
@@ -16,6 +11,9 @@ dependencies {
 application {
     mainClass = 'com.adaptivescale.rosetta.cli.Main'
     applicationName = 'rosetta'
+    // Needed on Java 17+ by drivers that read results through Apache Arrow
+    // (Snowflake, Databricks, BigQuery).
+    applicationDefaultJvmArgs = ['--add-opens=java.base/java.nio=ALL-UNNAMED']
 }
 
 ext{
@@ -24,70 +22,93 @@ ext{
     imageFile.set(project.layout.buildDirectory.file(imageName))
 }
 
+// Java bundled with the CLI. All four platforms must use the same release.
+// The downloads are version-pinned, so they are fetched once and reused (overwrite = false);
+// unpacking them again on every build fails on the read-only files inside the archives.
+def jdkRelease = 'jdk-21.0.13.1+2'
+def jdkFileSuffix = '21.0.13.1_2'
+def jdkBaseUrl = "https://github.com/adoptium/temurin21-binaries/releases/download/${jdkRelease.replace('+', '%2B')}"
+
 runtime {
-    options = ['--strip-debug', '--compress', '2', '--no-header-files', '--no-man-pages']
+    options = ['--strip-debug', '--compress', 'zip-6', '--no-header-files', '--no-man-pages']
+
+    // JDBC drivers are loaded from the drivers folder at run time, so the build cannot know
+    // which parts of Java they need. The bundled runtime therefore carries the same modules
+    // as a standard Java runtime, instead of a hand-picked subset.
     modules = [
-            'java.base',
-            'java.naming',
-            'java.xml',
-            'java.sql',
-            'java.rmi',
-            'java.management',
-            'java.prefs',
-            'java.desktop',
-            'jdk.unsupported',
-            'jdk.crypto.ec',
+            'java.se',
+            'java.smartcardio',
+            'jdk.accessibility',
+            'jdk.charsets',
             'jdk.crypto.cryptoki',
-            'java.security.jgss'
+            'jdk.crypto.ec',
+            'jdk.dynalink',
+            'jdk.httpserver',
+            'jdk.jdwp.agent',
+            'jdk.jfr',
+            'jdk.localedata',
+            'jdk.management',
+            'jdk.management.agent',
+            'jdk.management.jfr',
+            'jdk.naming.dns',
+            'jdk.naming.rmi',
+            'jdk.net',
+            'jdk.nio.mapmode',
+            'jdk.sctp',
+            'jdk.security.auth',
+            'jdk.security.jgss',
+            'jdk.unsupported',
+            'jdk.xml.dom',
+            'jdk.zipfs'
     ]
+
     targetPlatform("linux-x64") {
         imageZip = project.ext.imageFile
-        jdkHome = jdkDownload("https://github.com/AdoptOpenJDK/openjdk11-binaries/releases/download/jdk-11.0.9.1%2B1/OpenJDK11U-jdk_x64_linux_hotspot_11.0.9.1_1.tar.gz") {
-            downloadDir = "$buildDir/jdklinux"
+        jdkHome = jdkDownload("${jdkBaseUrl}/OpenJDK21U-jdk_x64_linux_hotspot_${jdkFileSuffix}.tar.gz") {
+            downloadDir = "${layout.buildDirectory.get().asFile}/jdklinux"
             archiveName = "linux-x64"
             archiveExtension = "tar.gz"
-            pathToHome = "jdk-11.0.9.1+1/"
-            overwrite = true
+            pathToHome = "${jdkRelease}/"
+            overwrite = false
         }
     }
 
     targetPlatform("mac_x64") {
         imageZip = project.ext.imageFile
-        jdkHome = jdkDownload("https://github.com/AdoptOpenJDK/openjdk11-binaries/releases/download/jdk-11.0.9.1%2B1/OpenJDK11U-jdk_x64_mac_hotspot_11.0.9.1_1.tar.gz") {
-            downloadDir = "$buildDir/jdkmac"
+        jdkHome = jdkDownload("${jdkBaseUrl}/OpenJDK21U-jdk_x64_mac_hotspot_${jdkFileSuffix}.tar.gz") {
+            downloadDir = "${layout.buildDirectory.get().asFile}/jdkmac"
             archiveName = "mac"
             archiveExtension = "tar.gz"
-            pathToHome = "jdk-11.0.9.1+1/Contents/Home"
-            overwrite = true
+            pathToHome = "${jdkRelease}/Contents/Home"
+            overwrite = false
         }
     }
 
     targetPlatform("mac_aarch64") {
         imageZip = project.ext.imageFile
-        jdkHome = jdkDownload("https://cdn.azul.com/zulu/bin/zulu11.56.19-ca-jdk11.0.15-macosx_aarch64.tar.gz") {
-            downloadDir = "$buildDir/jdkmac_arm"
+        jdkHome = jdkDownload("${jdkBaseUrl}/OpenJDK21U-jdk_aarch64_mac_hotspot_${jdkFileSuffix}.tar.gz") {
+            downloadDir = "${layout.buildDirectory.get().asFile}/jdkmac_arm"
             archiveName = "mac_arm"
             archiveExtension = "tar.gz"
-            pathToHome = "zulu11.56.19-ca-jdk11.0.15-macosx_aarch64/zulu-11.jdk/Contents/Home"
-            overwrite = true
+            pathToHome = "${jdkRelease}/Contents/Home"
+            overwrite = false
         }
     }
 
     targetPlatform("win_x64") {
         imageZip = project.ext.imageFile
-        jdkHome = jdkDownload("https://github.com/AdoptOpenJDK/openjdk11-binaries/releases/download/jdk-11.0.9.1%2B1/OpenJDK11U-jdk_x64_windows_hotspot_11.0.9.1_1.zip") {
-            downloadDir = "$buildDir/jdkwin"
+        jdkHome = jdkDownload("${jdkBaseUrl}/OpenJDK21U-jdk_x64_windows_hotspot_${jdkFileSuffix}.zip") {
+            downloadDir = "${layout.buildDirectory.get().asFile}/jdkwin"
             archiveName = "win"
             archiveExtension = "zip"
-            pathToHome = "jdk-11.0.9.1+1"
-            overwrite = true
+            pathToHome = "${jdkRelease}"
+            overwrite = false
         }
     }
 
     launcher {
-        def resourcesDir = sourceSets.main.resources.srcDirs.first().absolutePath
-        unixScriptTemplate = file("file:/${resourcesDir}/unix_template.txt")
-        windowsScriptTemplate = file("file:/${resourcesDir}/windows_template.txt")
+        unixScriptTemplate = file('src/main/resources/unix_template.txt')
+        windowsScriptTemplate = file('src/main/resources/windows_template.txt')
     }
 }
 
@@ -98,16 +119,17 @@ runtime {
 def driverDownloadsDir = layout.buildDirectory.dir('driver-downloads')
 def driversDir = layout.buildDirectory.dir('drivers')
 
-// JDBC drivers packaged into the bundles. Plain .jar links are copied as is.
+// JDBC drivers packaged into the bundles (keep versions in line with cli/src/main/resources/drivers.yaml).
+// Plain .jar links are copied as is.
 // .zip links are extracted keeping only .jar files ('include' narrows that further,
 // 'flatten' drops the archive's folder structure).
 def bundledDrivers = [
-        [name: 'Google Cloud BigQuery 4.2', url: 'https://storage.googleapis.com/simba-bq-release/jdbc/SimbaJDBCDriverforGoogleBigQuery42_1.3.0.1001.zip'],
-        [name: 'Snowflake 3.13.19', url: 'https://repo1.maven.org/maven2/net/snowflake/snowflake-jdbc/3.13.19/snowflake-jdbc-3.13.19.jar'],
-        [name: 'Postgresql 42.3.7', url: 'https://jdbc.postgresql.org/download/postgresql-42.3.7.jar'],
-        [name: 'Redshift 42-2.1.0.30', url: 'https://s3.amazonaws.com/redshift-downloads/drivers/jdbc/2.1.0.30/redshift-jdbc42-2.1.0.30.jar'],
-        [name: 'DuckDB 1.3.0.0', url: 'https://repo1.maven.org/maven2/org/duckdb/duckdb_jdbc/1.3.0.0/duckdb_jdbc-1.3.0.0.jar'],
-        [name: 'Databricks 2.6.40', url: 'https://repo1.maven.org/maven2/com/databricks/databricks-jdbc/2.6.40/databricks-jdbc-2.6.40.jar'],
+        [name: 'Google Cloud BigQuery 4.2 (Simba 1.9.0)', url: 'https://storage.googleapis.com/simba-bq-release/jdbc/SimbaJDBCDriverforGoogleBigQuery42_1.9.0.1001.zip'],
+        [name: 'Snowflake 4.4.2', url: 'https://repo1.maven.org/maven2/net/snowflake/snowflake-jdbc/4.4.2/snowflake-jdbc-4.4.2.jar'],
+        [name: 'Postgresql 42.7.15', url: 'https://jdbc.postgresql.org/download/postgresql-42.7.15.jar'],
+        [name: 'Redshift 2.3.1', url: 'https://s3.amazonaws.com/redshift-downloads/drivers/jdbc/2.3.1/redshift-jdbc42-2.3.1.jar'],
+        [name: 'DuckDB 2.0.1.0', url: 'https://repo1.maven.org/maven2/org/duckdb/duckdb_jdbc/2.0.1.0/duckdb_jdbc-2.0.1.0.jar'],
+        [name: 'Databricks 3.5.0', url: 'https://repo1.maven.org/maven2/com/databricks/databricks-jdbc/3.5.0/databricks-jdbc-3.5.0.jar'],
         [name: 'Kinetica 7.1.7.7', url: 'https://github.com/kineticadb/kinetica-client-jdbc/archive/refs/tags/v7.1.7.7.zip',
          include: '**/kinetica-jdbc-7.1.7.7-jar-with-dependencies.jar', flatten: true],
 ]
@@ -172,7 +194,7 @@ bundlePlatforms.each { platform ->
             into "${bundleName}/drivers"
         }
         filesMatching('**/bin/*') {
-            mode = 0755
+            permissions { unix('rwxr-xr-x') }
         }
     }
 }

@@ -16,6 +16,7 @@ Key Features
 - **DBT Model Generation**: Generate dbt models from your database schema effortlessly, empowering robust and scalable analytics workflows.
 - **AI-Powered Data Exploration**: Query and explore your data using natural language, leveraging AI to simplify complex SQL tasks and uncover insights.
 - **Spark Code Generation**: Automatically generate PySpark or Scala code for transferring data between source and target systems, streamlining data movement in big data pipelines.
+- **Data Transfer**: Copy table data from a source database into a target database, with type conversion on the way and pluggable converters for the types that need special handling.
 
 Whether you’re modernizing your data architecture, migrating legacy systems, implementing data validation pipelines, or orchestrating data transfer in Spark environments, RosettaDB provides a comprehensive suite of tools tailored to your needs.
 
@@ -119,6 +120,12 @@ Migrate the translated schema to the target MySQL database:
    rosetta apply -s mysql
 ```
 
+Copy the data into the new tables:
+
+```
+   rosetta transfer -s pg -t mysql
+```
+
 Need More Help?
 
 For detailed installation instructions and advanced setup, refer to the Installation Guide [here](docs/markdowns/installation.md).
@@ -137,6 +144,7 @@ RosettaDB provides a comprehensive set of commands to cover various aspects of d
 - **[compile](docs/markdowns/compile.md)**: Compile DBML models into target DDL statements.
 - **[apply](docs/markdowns/apply.md)**: Apply generated DDL to the target database.
 - **[diff](docs/markdowns/diff.md)**: Compare and display differences between the DBML model and the database.
+- **[transfer](docs/markdowns/transfer.md)**: Copy table data from a source database to a target database.
 - **[test](docs/markdowns/test.md)**: Run data quality and validation tests against your database.
 - **[dbt](docs/markdowns/dbt.md)**: Generate dbt models for analytics workflows.
 - **[generate](docs/markdowns/generate.md)**: Generate Spark code for data transfers (Python or Scala).

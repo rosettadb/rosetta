@@ -1,20 +1,28 @@
-- name: Google Cloud BigQuery 4.2
-  link: https://storage.googleapis.com/simba-bq-release/jdbc/SimbaJDBCDriverforGoogleBigQuery42_1.3.0.1001.zip
-- name: Snowflake 3.13.19
-  link: https://repo1.maven.org/maven2/net/snowflake/snowflake-jdbc/3.13.19/snowflake-jdbc-3.13.19.jar
-- name: Postgresql 42.3.7
-  link: https://jdbc.postgresql.org/download/postgresql-42.3.7.jar
-- name: MySQL 8.0.30
-  link: https://dev.mysql.com/get/Downloads/Connector-J/mysql-connector-java-8.0.30.zip
+# Drivers offered by `rosetta drivers --list`. The position in this list is the number users type,
+# so new entries go at the end.
+# The drivers packaged into the *-with-drivers bundles are listed separately in binary/build.gradle;
+# keep the versions in both places the same.
+- name: Google Cloud BigQuery 4.2 (Simba 1.9.0)
+  link: https://storage.googleapis.com/simba-bq-release/jdbc/SimbaJDBCDriverforGoogleBigQuery42_1.9.0.1001.zip
+- name: Snowflake 4.4.2
+  link: https://repo1.maven.org/maven2/net/snowflake/snowflake-jdbc/4.4.2/snowflake-jdbc-4.4.2.jar
+- name: Postgresql 42.7.15
+  link: https://jdbc.postgresql.org/download/postgresql-42.7.15.jar
+- name: MySQL 26.10.0
+  link: https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/26.10.0/mysql-connector-j-26.10.0.jar
 - name: Kinetica 7.1.7.7
   link: https://github.com/kineticadb/kinetica-client-jdbc/archive/refs/tags/v7.1.7.7.zip
-- name: Google Cloud Spanner 2.6.2
-  link: https://search.maven.org/remotecontent?filepath=com/google/cloud/google-cloud-spanner-jdbc/2.6.2/google-cloud-spanner-jdbc-2.6.2-single-jar-with-dependencies.jar
-- name: SQL Server 12.2.0
-  link: https://go.microsoft.com/fwlink/?linkid=2223050
-- name: DB2 jcc4
-  link: https://repo1.maven.org/maven2/com/ibm/db2/jcc/db2jcc/db2jcc4/db2jcc-db2jcc4.jar
-- name: Oracle 23.2.0.0
-  link: https://download.oracle.com/otn-pub/otn_software/jdbc/232-DeveloperRel/ojdbc11.jar
-- name: Redshift 42-2.1.0.30
-  link: https://s3.amazonaws.com/redshift-downloads/drivers/jdbc/2.1.0.30/redshift-jdbc42-2.1.0.30.jar
+- name: Google Cloud Spanner 2.53.0
+  link: https://repo1.maven.org/maven2/com/google/cloud/google-cloud-spanner-jdbc/2.53.0/google-cloud-spanner-jdbc-2.53.0-single-jar-with-dependencies.jar
+- name: SQL Server 13.6.3
+  link: https://repo1.maven.org/maven2/com/microsoft/sqlserver/mssql-jdbc/13.6.3.jre11/mssql-jdbc-13.6.3.jre11.jar
+- name: DB2 12.1.5.0
+  link: https://repo1.maven.org/maven2/com/ibm/db2/jcc/12.1.5.0/jcc-12.1.5.0.jar
+- name: Oracle 23.26.4.0.0
+  link: https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc11/23.26.4.0.0/ojdbc11-23.26.4.0.0.jar
+- name: Redshift 2.3.1
+  link: https://s3.amazonaws.com/redshift-downloads/drivers/jdbc/2.3.1/redshift-jdbc42-2.3.1.jar
+- name: DuckDB 2.0.1.0
+  link: https://repo1.maven.org/maven2/org/duckdb/duckdb_jdbc/2.0.1.0/duckdb_jdbc-2.0.1.0.jar
+- name: Databricks 3.5.0
+  link: https://repo1.maven.org/maven2/com/databricks/databricks-jdbc/3.5.0/databricks-jdbc-3.5.0.jar

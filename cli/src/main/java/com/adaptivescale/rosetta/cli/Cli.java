@@ -31,6 +31,11 @@ import com.adaptivescale.rosetta.test.assertion.DefaultSqlExecution;
 import com.adaptivescale.rosetta.test.assertion.generator.AssertionSqlGeneratorFactory;
 import com.adaptivescale.rosetta.diff.DiffFactory;
 import com.adaptivescale.rosetta.diff.Diff;
+import com.adaptivescale.rosetta.transfer.TableTransferResult;
+import com.adaptivescale.rosetta.transfer.TransferFactory;
+import com.adaptivescale.rosetta.transfer.TransferOptions;
+import com.adaptivescale.rosetta.transfer.TransferResult;
+import com.adaptivescale.rosetta.transfer.converter.ConverterRegistry;
 import com.adaptivescale.rosetta.translator.Translator;
 import com.adaptivescale.rosetta.translator.TranslatorFactory;
 import com.adataptivescale.rosetta.source.core.SourceGeneratorFactory;
@@ -68,9 +73,9 @@ import static com.adaptivescale.rosetta.cli.Constants.CONFIG_NAME;
 import static com.adaptivescale.rosetta.cli.Constants.TEMPLATE_CONFIG_NAME;
 import static com.adaptivescale.rosetta.cli.helpers.DbtEnhancedModelTransformer.enhancedSQLGenerator;
 
-@CommandLine.Command(name = "cli",
+@CommandLine.Command(name = "rosetta",
         mixinStandardHelpOptions = true,
-        version = "2.10.1",
+        versionProvider = VersionProvider.class,
         description = "Declarative Database Management - DDL Transpiler",
         subcommands = {
                 com.adaptivescale.rosetta.cli.DbtCommands.class
@@ -104,6 +109,9 @@ class Cli implements Callable<Void> {
         } else {
             log.setLevel(Level.INFO);
         }
+        // Drivers that use Java's own logging follow the same switch.
+        java.util.logging.Logger.getLogger("").setLevel(
+                verbose ? java.util.logging.Level.INFO : java.util.logging.Level.WARNING);
     }
 
     @Override
@@ -688,6 +696,59 @@ class Cli implements Callable<Void> {
         } else {
             System.out.println("There are no changes");
         }
+    }
+
+    @CommandLine.Command(name = "transfer", description = "Copy table data from a source database into the existing," +
+            " empty tables of a target database.", mixinStandardHelpOptions = true)
+    private void transfer(@CommandLine.Option(names = {"-s", "--source"}, required = true, paramLabel = "<connection>",
+                                  description = "Connection to read from.") String sourceName,
+                          @CommandLine.Option(names = {"-t", "--target"}, required = true, paramLabel = "<connection>",
+                                  description = "Connection to write to.") String targetName,
+                          @CommandLine.Option(names = {"--batch-size"}, defaultValue = "1000", paramLabel = "<rows>",
+                                  description = "Rows read and written at a time (default: ${DEFAULT-VALUE}).") int batchSize
+    ) throws Exception {
+        requireConfig(config);
+
+        Connection source = getSourceConnection(sourceName);
+        Connection target = getTargetConnection(targetName);
+        Database sourceModel = getModelForTransfer(sourceName);
+        Database targetModel = getModelForTransfer(targetName);
+
+        log.info("Copying {} tables from {} to {}.", sourceModel.getTables().size(), sourceName, targetName);
+
+        TransferResult result = TransferFactory.transfer(source, target, new DriverManagerDriverProvider(),
+                        ConverterRegistry.load(), new TransferOptions().setBatchSize(batchSize))
+                .transfer(sourceModel, targetModel);
+
+        long failed = result.count(TableTransferResult.Status.FAILED);
+        log.info("Transfer finished: {} tables copied ({} rows), {} skipped, {} failed.",
+                result.count(TableTransferResult.Status.COPIED), result.getTotalRows(),
+                result.count(TableTransferResult.Status.SKIPPED), failed);
+
+        if (result.hasFailures()) {
+            throw new RuntimeException(String.format("%d of %d tables could not be copied. The reason for each is listed above.",
+                    failed, result.getTables().size()));
+        }
+    }
+
+    /**
+     * Reads the model of a connection for the transfer command.
+     * The model says which tables exist; it is written by extract (and compile).
+     */
+    private Database getModelForTransfer(String connectionName) throws IOException {
+        Path workspace = Paths.get("./", connectionName);
+        if (!Files.isDirectory(workspace)) {
+            throw new RuntimeException(String.format("Can not find directory: %s with the model of %s." +
+                    " Run extract first (and apply for the target) so that the tables exist.", workspace, connectionName));
+        }
+
+        List<Database> models = getDatabaseForModel(workspace, DEFAULT_MODEL_YAML)
+                .map(AbstractMap.SimpleImmutableEntry::getValue)
+                .collect(Collectors.toList());
+        if (models.size() != 1) {
+            throw new RuntimeException(String.format("Can not find %s in directory %s.", DEFAULT_MODEL_YAML, workspace));
+        }
+        return models.get(0);
     }
 
     @CommandLine.Command(name = "drivers", description = "Show available drivers for download", mixinStandardHelpOptions = true)

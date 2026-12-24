@@ -17,8 +17,8 @@ indexToDownload | Chooses which driver to download depending on the index of the
 ***Example*** (drivers.yaml)
 
 ```yaml
-- name: MySQL 8.0.30
-  link: https://dev.mysql.com/get/Downloads/Connector-J/mysql-connector-java-8.0.30.zip
-- name: Postgresql 42.3.7
-  link: https://jdbc.postgresql.org/download/postgresql-42.3.7.jar
+- name: MySQL 26.10.0
+  link: https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/26.10.0/mysql-connector-j-26.10.0.jar
+- name: Postgresql 42.7.15
+  link: https://jdbc.postgresql.org/download/postgresql-42.7.15.jar
 ```
