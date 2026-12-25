@@ -28,17 +28,13 @@ subprojects {
     apply plugin: 'com.adarshr.test-logger'
 
     java {
-        // The build always uses Java 21, downloaded automatically when it is not installed.
+        // The build uses Java 21, downloaded automatically when it is not installed.
+        // The published classes need Java 21 as well, the same version as the bundled runtime.
         toolchain {
             languageVersion = JavaLanguageVersion.of(21)
         }
         withSourcesJar()
         withJavadocJar()
-    }
-
-    // The modules are also used as libraries, so the published classes stay usable from Java 11.
-    tasks.named('compileJava') {
-        options.release = 11
     }
 
     dependencies {

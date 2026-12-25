@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -42,18 +43,19 @@ public class TransferIntegrationTest {
     private static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4").withUsername("root");
 
     @Test
-    @DisplayName("Postgres to MySQL: common types, money, inet and foreign key order")
+    @DisplayName("Postgres to MySQL: common types, decimals, money, inet, large numbers and foreign key order")
     void postgresToMySql() throws Exception {
         Connection postgres = postgresConnection("shop");
         Connection mysql = mysqlConnection();
         runOnPostgres("CREATE SCHEMA shop;"
                 + "CREATE TABLE shop.customer (id int PRIMARY KEY, name varchar(50) NOT NULL, balance money, ip inet,"
+                + " price numeric(12,3), code char(3),"
                 + " active boolean, born date, seen timestamp, note text, photo bytea, settings json);"
                 + "CREATE TABLE shop.account_order (id int PRIMARY KEY, customer_id int NOT NULL REFERENCES shop.customer(id), items int);"
                 + "CREATE TABLE shop.big_number (id int PRIMARY KEY, amount bigint);"
-                + "INSERT INTO shop.customer VALUES (1, 'Ada', 1234.50, '192.168.1.10', true, '1990-05-17',"
+                + "INSERT INTO shop.customer VALUES (1, 'Ada', 1234.50, '192.168.1.10', 10.125, 'abc', true, '1990-05-17',"
                 + " '2024-02-29 13:14:15', 'first', '\\xcafe', '{\"plan\": \"pro\"}');"
-                + "INSERT INTO shop.customer VALUES (2, 'Bob', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);"
+                + "INSERT INTO shop.customer VALUES (2, 'Bob', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);"
                 + "INSERT INTO shop.account_order VALUES (10, 1, 3);"
                 + "INSERT INTO shop.account_order VALUES (11, 2, 1);"
                 + "INSERT INTO shop.big_number VALUES (1, 9007199254740993);");
@@ -76,33 +78,35 @@ public class TransferIntegrationTest {
         TableTransferResult bigNumber = result.getTables().get(processed.indexOf("big_number"));
         assertEquals(Status.COPIED, customer.getStatus(), customer.getMessage());
         assertEquals(Status.COPIED, order.getStatus(), order.getMessage());
+        assertEquals(Status.COPIED, bigNumber.getStatus(), bigNumber.getMessage());
         assertEquals(2, customer.getRows());
         assertEquals(2, order.getRows());
 
-        assertEquals("Ada|1234.5|192.168.1.10|1|1990-05-17|2024-02-29 13:14:15|first|CAFE|pro",
-                onMySql("SELECT CONCAT_WS('|', name, balance, INET_NTOA(ip), active, born, seen, note, HEX(photo),"
+        // Decimal places, the length of text and the money amount arrive as they are in the source:
+        // the generated tables keep precision, scale and length.
+        assertEquals("Ada|1234.50|192.168.1.10|10.125|abc|1|1990-05-17|2024-02-29 13:14:15|first|CAFE|pro",
+                onMySql("SELECT CONCAT_WS('|', name, balance, ip, price, code, active, born, seen, note, HEX(photo),"
                         + " JSON_UNQUOTE(JSON_EXTRACT(settings, '$.plan'))) FROM shop.customer WHERE id = 1"));
         assertEquals("1", onMySql("SELECT COUNT(*) FROM shop.customer WHERE id = 2 AND balance IS NULL AND ip IS NULL"
                 + " AND active IS NULL AND born IS NULL AND seen IS NULL AND note IS NULL AND photo IS NULL AND settings IS NULL"));
         assertEquals("4", onMySql("SELECT SUM(items) FROM shop.account_order"));
 
-        // The translation sends a Postgres bigint to a MySQL int. A value that is too large for it
-        // must stop that table and leave it empty; it must not be cut down to something else.
-        assertEquals(Status.FAILED, bigNumber.getStatus());
-        assertTrue(bigNumber.getMessage().contains("Out of range"), bigNumber.getMessage());
-        assertEquals("0", onMySql("SELECT COUNT(*) FROM shop.big_number"));
-        assertTrue(result.hasFailures());
+        // A Postgres bigint becomes a MySQL bigint, so a number beyond the 32-bit range arrives whole.
+        assertEquals("9007199254740993", onMySql("SELECT amount FROM shop.big_number WHERE id = 1"));
+        assertFalse(result.hasFailures());
     }
 
     @Test
-    @DisplayName("MySQL to Postgres: common types, year and true/false flags")
+    @DisplayName("MySQL to Postgres: common types, decimals, unsigned numbers, time, year and true/false flags")
     void mySqlToPostgres() throws Exception {
         Connection mysql = mysqlConnection();
         Connection postgres = postgresConnection(MYSQL.getDatabaseName());
         runOnMySql("CREATE TABLE item (id int PRIMARY KEY, name varchar(40) NOT NULL, made year, in_stock tinyint(1),"
-                + " created datetime, quantity int, picture blob, kind enum('small','large'))");
-        runOnMySql("INSERT INTO item VALUES (1, 'Lamp', 2024, 1, '2024-02-29 13:14:15', 7, x'CAFE', 'large')");
-        runOnMySql("INSERT INTO item VALUES (2, 'Desk', NULL, NULL, NULL, NULL, NULL, NULL)");
+                + " created datetime, quantity int, picture blob, kind enum('small','large'),"
+                + " price decimal(12,3), ratio double, big bigint unsigned, code char(3), opens time)");
+        runOnMySql("INSERT INTO item VALUES (1, 'Lamp', 2024, 1, '2024-02-29 13:14:15', 7, x'CAFE', 'large',"
+                + " 10.125, 0.1, 18446744073709551615, 'abc', '13:14:15')");
+        runOnMySql("INSERT INTO item VALUES (2, 'Desk', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)");
 
         Database sourceModel = extract(mysql);
         Database targetModel = TranslatorFactory.translator("mysql", "postgres").translate(sourceModel);
@@ -115,11 +119,49 @@ public class TransferIntegrationTest {
         assertEquals(Status.COPIED, item.getStatus(), item.getMessage());
         assertEquals(2, item.getRows());
         String schema = "\"" + MYSQL.getDatabaseName() + "\"";
-        assertEquals("Lamp|2024|1|2024-02-29 13:14:15|7|cafe|large",
-                onPostgres("SELECT concat_ws('|', name, made, in_stock, created, quantity, encode(picture, 'hex'), kind)"
+        // Decimal places, a double, the full unsigned range, the text length and a time of day
+        // arrive as they are in the source.
+        assertEquals("Lamp|2024|1|2024-02-29 13:14:15|7|cafe|large|10.125|0.1|18446744073709551615|abc|13:14:15",
+                onPostgres("SELECT concat_ws('|', name, made, in_stock, created, quantity, encode(picture, 'hex'), kind,"
+                        + " price, ratio, big, code, opens)"
                         + " FROM " + schema + ".item WHERE id = 1"));
         assertEquals("1", onPostgres("SELECT count(*) FROM " + schema + ".item WHERE id = 2 AND made IS NULL"
                 + " AND in_stock IS NULL AND created IS NULL AND quantity IS NULL AND picture IS NULL AND kind IS NULL"));
+    }
+
+    @Test
+    @DisplayName("MySQL to Postgres: identity column, computed column and a table that references itself")
+    void identityComputedColumnAndSelfReference() throws Exception {
+        // The child row comes before its parent, which no order of tables can solve.
+        runOnMySql("CREATE DATABASE tree");
+        runOnMySql("CREATE TABLE tree.node (id int AUTO_INCREMENT PRIMARY KEY, parent_id int, name varchar(20), name_length int)");
+        runOnMySql("INSERT INTO tree.node VALUES (1, 2, 'child', 0), (2, NULL, 'root', 0)");
+        runOnPostgres("CREATE SCHEMA tree;"
+                + "CREATE TABLE tree.node (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY,"
+                + " parent_id int CONSTRAINT node_parent_fk REFERENCES tree.node(id), name varchar(20),"
+                + " name_length int GENERATED ALWAYS AS (length(name)) STORED)");
+        Connection mysql = mysqlConnection();
+        mysql.setDatabaseName("tree");
+        mysql.setUrl(MYSQL.getJdbcUrl().replace("/" + MYSQL.getDatabaseName(), "/tree"));
+        Connection postgres = postgresConnection("tree");
+
+        Database sourceModel = extract(mysql);
+        Database targetModel = extract(postgres);
+        TransferResult result = TransferFactory.transfer(mysql, postgres, new DriverManagerDriverProvider())
+                .transfer(sourceModel, targetModel);
+
+        assertEquals(1, result.getTables().size(), result.getTables().toString());
+        TableTransferResult node = result.getTables().get(0);
+        assertEquals(Status.COPIED, node.getStatus(), node.getMessage());
+        assertEquals(2, node.getRows());
+        // The identity values are the ones of the source; the computed column is computed by Postgres.
+        assertEquals("1|2|child|5;2|root|4",
+                onPostgres("SELECT string_agg(concat_ws('|', id, parent_id, name, name_length), ';' ORDER BY id) FROM tree.node"));
+        // The identity counter has moved past the copied rows.
+        runOnPostgres("INSERT INTO tree.node (parent_id, name) VALUES (2, 'next')");
+        assertEquals("3", onPostgres("SELECT id FROM tree.node WHERE name = 'next'"));
+        // The foreign key is in place again.
+        assertEquals("1", onPostgres("SELECT count(*) FROM pg_constraint WHERE conname = 'node_parent_fk'"));
     }
 
     private static Connection postgresConnection(String schema) {

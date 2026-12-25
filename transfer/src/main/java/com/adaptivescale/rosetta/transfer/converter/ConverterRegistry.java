@@ -1,6 +1,8 @@
 package com.adaptivescale.rosetta.transfer.converter;
 
+import com.adaptivescale.rosetta.common.DriverFolder;
 import org.reflections.Reflections;
+import org.reflections.util.ConfigurationBuilder;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
@@ -54,12 +56,29 @@ public class ConverterRegistry {
         List<ValueConverter> converters = new ArrayList<>();
         for (String packageName : packages) {
             // Sorted by class name so that problems are reported the same way on every run.
-            Set<Class<?>> annotated = new Reflections(packageName).getTypesAnnotatedWith(RosettaConverter.class, true);
+            Set<Class<?>> annotated = scanner(packageName).getTypesAnnotatedWith(RosettaConverter.class, true);
             annotated.stream()
                     .sorted((left, right) -> left.getName().compareTo(right.getName()))
                     .forEach(type -> converters.add(instantiate(type)));
         }
         return new ConverterRegistry(converters);
+    }
+
+    /**
+     * The built-in package is searched on the application classpath. Extra packages are searched
+     * in the drivers folder as well, where a jar with converters sits next to the drivers
+     * (on its own, or inside the subfolder of the driver whose classes it needs).
+     */
+    private static Reflections scanner(String packageName) {
+        DriverFolder driverFolder = DriverFolder.current();
+        if (BUILT_IN_PACKAGE.equals(packageName) || driverFolder == null) {
+            return new Reflections(packageName);
+        }
+        List<ClassLoader> loaders = new ArrayList<>();
+        loaders.add(ConverterRegistry.class.getClassLoader());
+        loaders.addAll(driverFolder.classLoaders());
+        ClassLoader[] all = loaders.toArray(new ClassLoader[0]);
+        return new Reflections(new ConfigurationBuilder().forPackage(packageName, all).addClassLoaders(all));
     }
 
     /** Picks the converters for one source column and its target column. */

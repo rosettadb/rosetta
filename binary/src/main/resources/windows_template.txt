@@ -61,9 +61,8 @@ if not exist "%DRIVERS_PATH%" (
     mkdir "%DRIVERS_PATH%"
 )
 
-for /R "%DRIVERS_PATH%" %%f in (*.jar) do (
-    call set "CLASSPATH=%%CLASSPATH%%;%%f"
-)
+@rem The JDBC drivers in DRIVERS_PATH are not put on the classpath: the application loads them
+@rem itself, each driver separately (one jar, or one subfolder with the driver and its jars).
 
 <% if ( System.properties['BADASS_CDS_ARCHIVE_FILE_WINDOWS'] ) { %>
 set CDS_ARCHIVE_FILE="<%= System.properties['BADASS_CDS_ARCHIVE_FILE_WINDOWS'] %>"

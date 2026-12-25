@@ -14,6 +14,7 @@ import static com.adaptivescale.rosetta.ddl.targets.kinetica.Constants.PRECISION
 public class KineticaColumnTypeName implements ColumnDataTypeName {
 
     private final static String SHARD_KEY = "(SHARD_KEY)";
+    private final static int MAX_DECIMAL_PRECISION = 28;
 
     @Override
     public String nameForColumn(Column column) {
@@ -24,7 +25,16 @@ public class KineticaColumnTypeName implements ColumnDataTypeName {
             builder.append("(");
             List<String> items = new ArrayList<>();
             if (!PRECISION_DEFAULTS.contains(column.getPrecision()) && PRECISION_TYPES.contains(column.getTypeName().toLowerCase())) {
-                items.add(column.getPrecision()+"");
+                if ("decimal".equalsIgnoreCase(column.getTypeName())) {
+                    // Kinetica accepts a precision of 1 to 28.
+                    int precision = Math.min(column.getPrecision(), MAX_DECIMAL_PRECISION);
+                    items.add(precision+"");
+                    if (column.getScale() > 0) {
+                        items.add(Math.min(column.getScale(), precision)+"");
+                    }
+                } else {
+                    items.add(column.getPrecision()+"");
+                }
             }
 
             if (Optional.ofNullable(column.getColumnProperties()).isPresent()) {

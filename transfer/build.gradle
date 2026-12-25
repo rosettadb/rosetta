@@ -1,5 +1,8 @@
 dependencies {
     implementation project(':common')
+    // Foreign keys that have to be taken away while tables are filled are dropped and created
+    // again with the DDL the ddl module writes for each database.
+    implementation project(':ddl')
 
     implementation libs.slf4j.api
     implementation libs.reflections

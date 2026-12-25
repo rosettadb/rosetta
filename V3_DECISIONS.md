@@ -5,29 +5,42 @@ Anything that needs your attention is under "For you to check" at the end.
 
 ## Summary
 
-All six phases of `V3_PLAN.md` are done. Nothing is committed; every change is in the working tree.
+Two rounds. The first round (phases 0–6, decisions D1–D40) was committed and pushed by the
+owner. The second round (phases 7–13, decisions D41–D59) is in the working tree, not committed.
 
+**Read D58 first**: a mistake from the first round would have put the wrong Java into the
+release packages built on CI. It is fixed in the second round; do not release from the first commit.
+
+First round:
 - **Build**: Gradle 9.9.4 through the wrapper, Java 21 for the build and the bundled runtime,
-  library modules still usable from Java 11, one list of dependency versions.
-- **Bundled runtime**: now a full standard Java runtime (44 modules, was 12), so drivers no
-  longer fail on missing parts of Java. All 12 updated drivers load on it.
-- **Drivers**: all updated except Kinetica (kept on purpose) and BigQuery (kept on Simba, newer
-  version). DuckDB and Databricks added to the downloadable list.
-- **CLI**: errors are one or two readable lines, stack traces only with `--verbose`; log lines
-  are plain messages; driver and library chatter is gone.
-- **Tests**: Testcontainers 2.0.5. Postgres, MySQL, Oracle, SQL Server and the Redshift emulator
-  run again (35 tests); new DuckDB and transfer tests. Totals in the final run: ddl 204,
-  translator 3, queryhelper 2, transfer 37, cli 54 (7 of those are the opt-in DB2 tests, skipped).
+  one list of dependency versions.
+- **Bundled runtime**: a full standard Java runtime (44 modules, was 12), so drivers no longer
+  fail on missing parts of Java.
+- **CLI**: errors are one or two readable lines, stack traces only with `--verbose`; plain log lines.
+- **Tests**: Testcontainers 2.0.5; Postgres, MySQL, Oracle, SQL Server and the Redshift emulator run again.
 - **New `transfer` command and module**: copies data table by table with a default converter and
-  specific overrides. Tried for real between Postgres and MySQL in both directions, and DuckDB.
+  specific overrides.
 
-Found and fixed along the way, beyond the plan: the DuckDB extractor returned nothing with the
-new driver (D34); the Docker image could not run the CLI at all (D37); the SQL Server driver
-download saved an unusable file (D16); every second local runtime build failed (D21); the
-Kinetica driver made every command print logging internals (D18).
+Second round (breaking changes allowed):
+- **Drivers load each on their own** (D47), so BigQuery and Spanner work side by side. Nothing
+  is hardcoded; any JDBC driver dropped into the folder works. All 12 were tried: 8 with a real
+  connection, 4 as far as the network.
+- **Kinetica is on 7.2.3.36** (D45) and **BigQuery on Google's own driver** (D49), tried against
+  the Kinetica developer image and the BigQuery emulator. One driver list (D46).
+- **Generated DDL keeps precision, scale and length** (D50) and **192 matrix rows that narrowed a
+  type are fixed** (D51, `V3_MATRIX_CHANGES.md`). Postgres → MySQL now copies 31 of 31 test
+  tables and MySQL → Postgres 30 of 30 (first round: 26 and 24).
+- **Transfer** reads MySQL as a stream, handles identity and computed columns, and tables that
+  reference themselves or each other (D54–D56).
+- **Fixed on the way**: AI query ran statements that were not a SELECT (D41); Kinetica 7.2
+  could not extract (D45); SQL Server DDL made every text column one character long and MySQL
+  DDL wrote a length MySQL rejects (D50); two logging settings of the first round made the
+  Snowflake and Kinetica drivers print errors (D48).
+- **Tests in the final run**: common 12, translator 3, ddl 210 (10 skipped by design),
+  queryhelper 4, transfer 43, cli 55 (7 of those are the opt-in DB2 tests, skipped).
 
-Could not be verified here: the cloud databases (no accounts), DB2 (Intel-only image), the CI
-workflows and JitPack. Details under "For you to check".
+Could not be verified here: Snowflake, Databricks, Redshift and DB2 against a real service,
+real BigQuery, the CI workflows and JitPack. Details under "For you to check".
 
 ## Decisions
 
@@ -207,52 +220,202 @@ built-in logging (Spanner prints about 25 lines on every connection) are limited
 BigQuery and Spanner drivers clash (both carry gRPC in different versions). The error now names
 the problem and suggests keeping only the needed drivers in the folder.
 
+## Second round (2026-12-25)
+
+Agreed after review of the first round: breaking changes are allowed in V3, so the points that
+were held back for compatibility are now done. Decisions D8, D16 (Kinetica, BigQuery), D17 (two
+lists), D33 and D40 above are replaced by the ones below.
+
+**D41. AI query: a statement that is not a SELECT is no longer executed.** The code built the
+"execute on your own will" answer and then ran the statement anyway. It now returns that answer.
+The database connection it opened is closed. (`queryhelper/.../AIService.java`, 2 new tests.)
+
+**D42. Library modules now need Java 21**, the same version as the bundled runtime (replaces D8).
+
+**D43. CI actions moved to their current major versions**: `checkout@v7`, `setup-java@v6`,
+`docker/login-action@v4`. Not run from here.
+
+**D44. README install links point at the latest release** (`releases/latest/download/...`), so
+they no longer go stale. The two setup scripts are not in this repo and not uploaded by the
+release script; they are attached to each release by hand and carry their own version number.
+
+**D45. Kinetica driver is 7.2.3.36** (replaces the Kinetica part of D16), the
+`jar-with-dependencies` packaging the project used before. Tried against the Kinetica developer
+image (`kinetica/kinetica-cpu` 7.2.3): connect, apply, extract and diff work. Two things came up:
+- The 7.2 driver refuses the standard foreign-key metadata call, which stopped every Kinetica
+  extract. The shared column extractor now treats "not supported" as "no keys from metadata";
+  the Kinetica extractor already reads foreign keys its own way.
+- With 7.2 the connection needs `databaseName: kinetica`; with an empty name no tables are found.
+
+**D46. `drivers.yaml` is the only driver list** (replaces D17). Entries marked `bundled: true`
+go into the with-drivers downloads; `binary/build.gradle` reads the file. This also removed the
+last Gradle 10 warning.
+
+**D47. Each driver is loaded as its own group** (replaces D40). `common/.../DriverFolder.java`:
+a jar directly in the drivers folder is one driver, a subfolder is one driver with all its jars.
+Nothing is hardcoded: a driver is found through the standard JDBC marker in its jar and chosen
+by asking it whether it accepts the URL. The launcher scripts no longer put driver jars on the
+classpath. Details:
+- A driver group sees the application's own libraries and itself, not the other drivers.
+- Lookups through the thread's class loader see the drivers that are in use.
+- If no driver in the folder accepts the URL, the old lookup (drivers on the application
+  classpath) is used. Products that use the modules as libraries are not affected at all.
+- `drivers --download` puts a `.jar` straight into the folder and unpacks a `.zip` into a
+  subfolder of its own.
+- A jar with value converters (D26) is found in the drivers folder as before.
+Result through the built CLI with all 12 drivers in one folder: Postgres, MySQL, SQL Server,
+Oracle, DuckDB, Spanner emulator, BigQuery emulator and Kinetica connect and work; Snowflake,
+Databricks, Redshift and DB2 get as far as the network (no server to answer). BigQuery and
+Spanner now work side by side. No driver needed the old way of loading.
+
+**D48. Logging settings are no longer passed through system properties.** Two settings from the
+first round (`slf4j.provider`, `logback.configurationFile`) were picked up by the private logging
+copies inside the Snowflake and Kinetica drivers and made them print errors. The CLI now sets up
+its own logging through Logback's extension point (`LogbackConfigurator`). Driver output through
+Java's own logging is fully off unless `--verbose` is used (the Snowflake driver prints several
+"SEVERE" lines on every command when it is not running in a cloud).
+
+**D49. BigQuery moved to Google's own driver, 1.13.1** (replaces the BigQuery part of D16).
+Tried against the BigQuery emulator (`ghcr.io/goccy/bigquery-emulator`): connect, apply, extract
+and diff work, and the type names it reports are the ones already in the translation matrix, so
+neither the extraction code nor the matrix needed changes. It is one jar from Maven Central and
+uses the same `jdbc:bigquery://` URL and option names as Simba. The Simba driver could not be
+pointed at the emulator at all (it only accepts Google's own endpoints). Users who keep the Simba
+jars in a subfolder can continue to use them. Not tried against real BigQuery.
+
+**D50. Generated DDL carries precision, scale and length for every target** (replaces D33).
+One shared rule (`ddl/.../targets/SizedTypeName.java`); each target declares which of its types
+take a size, its limits, and what to write when the source has no limit:
+- A size beyond the target's limit, or no size at all, becomes the target's widest form:
+  MySQL `DECIMAL(65,30)`, SQL Server `decimal(38,18)` and `varchar(max)`, Snowflake and Redshift
+  `(38,18)`, DB2 `(31,15)`, Oracle `varchar2(4000)`; Postgres and Oracle `numeric`/`NUMBER` stay
+  without a size because that means "unlimited" there.
+- Found and fixed on the way: SQL Server DDL wrote `varchar`, `nvarchar`, `char` without a
+  length, which SQL Server reads as one character. MySQL DDL wrote `varchar(65535)` for an
+  unlimited source, which MySQL always rejects; the cap is now 16383, the real maximum.
+- Kinetica decimals get their scale and are capped at 28 digits (checked on the developer image).
+- BigQuery and Spanner are unchanged: their plain `NUMERIC`/`STRING` are already the widest form.
+- 23 expectations in the ddl tests changed to the sized output; a new test covers the rule
+  for each target (`ColumnSizeTest`).
+
+**D51. The translation matrix was audited for rows that narrow a type**: 192 rows changed,
+35 rows added, 18 looked at and left. Every row is listed in `V3_MATRIX_CHANGES.md`. In short:
+- integers go to a type that is wide enough (Postgres `int8` went to MySQL `int`, and to
+  Kinetica `int8`, which is 8 bits); unsigned integers go to the next wider type;
+- a double stays a double, a float no longer becomes a decimal without decimal places;
+- Postgres `money` becomes a decimal (19,2) and no longer a float;
+- a time of day stays a time, an interval becomes text (BigQuery keeps `INTERVAL`),
+  Oracle `DATE` becomes a timestamp because it carries the time;
+- Postgres `inet` and `cidr` become text, and so do the Postgres geometric types (agreed);
+  the `inet` converter from the first round is removed, it is not needed any more.
+Snowflake and BigQuery integer alias names (`smallint`, `int`, ...) are still mapped by what the
+name says, although those databases store them wider.
+
+**D52. Kinetica tables are created parents first.** Kinetica writes foreign keys inside
+`CREATE TABLE`, so a child table created before its parent failed. Shared helper:
+`common/.../helpers/TableOrder.java`.
+
+**D53. Results with real databases after D50 and D51**, same tables as in the first round
+(one table per column type):
+- Postgres → MySQL: 31 of 31 tables copied (was 26). MySQL → Postgres: 30 of 30 (was 24).
+  All values that failed before arrive exactly.
+- Postgres → SQL Server: 30 of 30. Postgres → Oracle: DDL accepted, 27 of 30 copied; `bit`,
+  `interval` and `uuid` fail with a clear reason (D55 adds the `uuid` case).
+- Postgres → Kinetica: 30 of 31; the one left has a foreign key that Kinetica refuses
+  because of its shard-key rule.
+- Postgres → BigQuery emulator: DDL accepted. Copying into it could not be tried: Google's
+  driver asks the server how many parameters a statement has and the emulator does not answer.
+- Spanner refuses source tables that have a schema (existing rule), so its DDL was not run.
+
+**D54. Transfer got a second extension point, for what a database needs done differently
+around the rows** (`transfer/.../dialect/TransferDialect.java`): a default that does nothing
+special, and a class per database registered with `@RosettaModule(..., TRANSFER_DIALECT)`, the
+same pattern as the extractors. Four exist, each for something a real run needed:
+- MySQL as a source is read row by row without any URL setting. The driver otherwise loads the
+  whole table into memory. Tested with an ordinary small table only, as agreed; no stress test.
+- SQL Server: `IDENTITY_INSERT` is switched on for a table with an identity column and off again.
+- Postgres: `OVERRIDING SYSTEM VALUE` for identity columns, and the sequence is moved past the
+  largest copied value.
+- Oracle: a `GENERATED ALWAYS` identity column is switched to `BY DEFAULT` while the table is
+  filled and back afterwards, and the counter restarts after the largest copied value.
+Which columns are identity columns is read from the live target database, not from the model.
+
+**D55. Columns the target computes are left out of the copy.** They are found through standard
+JDBC metadata, so this needs nothing per database.
+
+**D56. Foreign keys that no order of rows can satisfy are dropped and created again**: a table
+that references itself, and tables that reference each other in a circle
+(`transfer/.../SuspendedForeignKeys.java`). The statements come from the DDL module, so the
+`transfer` module now depends on `ddl`. Details:
+- If a key cannot be created again, the command reports it as a failure and prints the
+  statement to run by hand.
+- A key over several columns is left in place: the model stores it once per column and it
+  cannot be written back as one key from that.
+- A database without a DDL generator (DuckDB) keeps the old behaviour: a warning, and the
+  database decides.
+
+**D57. One more converter: Postgres `uuid` → Oracle `RAW`**, because that failed in the real
+run (Oracle wants the 16 bytes, not the text with dashes). Postgres `bit` and `interval` into
+Oracle still fail with a clear message; what they should become there is your call.
+
+**D58. A release-breaking mistake from the first round, found and fixed.** In the first round I
+set `overwrite = false` on the Java downloads for the four platform packages (D21). Together
+with the `pathToHome` line that was already there, the build plugin then assumes the Java is
+downloaded without looking. On a clean build, which is every CI build, nothing was downloaded
+and **all four packages silently got the Java of the build machine**: the Windows and macOS
+packages built on CI would have contained Linux Java. My own check in the first round did not
+catch it because the downloads from earlier builds were still on disk. The `pathToHome` lines are
+removed, so the plugin looks for the unpacked Java and downloads it when missing. Checked from
+a clean state: each package has its own platform's Java. **This was in the commit you pushed;
+no release should be built from it.**
+
+**D59. Things tried and left as they are in the second round:**
+- Postgres `varchar` still becomes MySQL `text` (existing matrix row). No data is lost, but a
+  Postgres `varchar` primary key then fails at `apply`, because MySQL cannot index `text`
+  without a length. Changing the row to `varchar` breaks tables with several unlimited
+  `varchar` columns instead (MySQL's row size limit), so it needs a rule that looks at the
+  length, which the matrix cannot express.
+- Kinetica refuses a foreign key between two tables unless their shard keys match. A model
+  from another database can carry such keys; `apply` then fails on that table.
+- Postgres array types have no matrix rows for BigQuery, Spanner, SQL Server, DB2 and Redshift.
+
 ## For you to check
 
-- **Cloud drivers could not be tried against a real service** (no accounts here): Snowflake 4.4.2,
-  Databricks 3.5.0, BigQuery Simba 1.9.0, Redshift 2.3.1, Spanner 2.53.0, Kinetica, DB2 12.1.5.
-  What was checked: each downloads, loads and registers on the bundled Java 21. Two are major
-  version jumps (Snowflake 3 → 4, Databricks 2 → 3) and deserve a real run before release.
+- **Do not release from the commit you pushed** (D58). Take the fix in this round first.
+- **Nothing in this round is committed.** Git is not available to the assistant; the changes are
+  in the working tree. `V3_MATRIX_CHANGES.md` is new and lists every matrix row touched.
+- **Cloud drivers were not tried against a real service** (no accounts here): Snowflake 4.4.2,
+  Databricks 3.5.0, Redshift 2.3.1, DB2 12.1.5. Each loads on its own in the new driver loading
+  and gets as far as the network. Snowflake 3 → 4 and Databricks 2 → 3 are major version jumps.
+- **BigQuery was only tried against the emulator** (D49): connect, apply, extract and diff work.
+  Not tried: real BigQuery, its sign-in methods, and copying data into it (the emulator cannot
+  answer the driver's parameter lookup, D53).
 - **Snowflake**: independent of the driver, Snowflake is blocking plain password logins during
   2026; connections may need a programmatic access token in place of the password.
-- **Databricks 3.x and Google BigQuery drivers send usage telemetry by default**
+- **Databricks 3.x and Google's BigQuery driver send usage telemetry by default**
   (`EnableTelemetry=0` in the URL turns it off for Databricks). Worth a note for customers.
 - **Redshift 2.3 checks the server certificate hostname by default** (currently only a warning).
-- **MySQL 26.10 officially supports server 8.4+.** Older servers are expected to work but are no
-  longer covered by the vendor; I check 8.0 in the end-to-end run.
-- **Kinetica**: decide whether to offer the 7.2 driver for customers on 7.2 servers.
-- **Schema translation gaps that transfers now expose** (the transfer refuses the affected
-  values instead of altering them, so these show up as failed tables with a clear reason):
-  - *Decimal places are not carried into generated DDL* for most targets. Postgres `numeric(12,3)`
-    becomes MySQL `DECIMAL(10,0)`; MySQL `DECIMAL(12,3)` becomes Postgres `numeric(12)`. Any value
-    with decimals then fails to transfer until the target column is adjusted.
-  - *Lengths are dropped for some types*: MySQL `CHAR(3)` → Postgres `character` (length 1),
-    `BIT(8)` → `bit` (1 bit).
-  - *Some matrix rows narrow the type*: Postgres `int8` → MySQL `int`, `float8` → MySQL `float`,
-    `money` → MySQL `float` (about 7 significant digits), MySQL `DOUBLE` → Postgres `decimal`,
-    MySQL unsigned integers → same-size signed Postgres integers, MySQL `TIME` → Postgres `timestamp`.
-  These decide whether real data fits, so they are worth a pass before promoting `transfer`.
-- **Transfer limits to be aware of**: tables that reference each other, or a table that references
-  itself, depend on row order and may be rejected by the target's foreign keys; SQL Server identity
-  columns and generated columns are not handled; MySQL as a source reads a whole table into memory
-  unless `useCursorFetch=true` is in its URL.
-- **CI and JitPack changes could not be run from here.** The workflow files, `jitpack.yml` and the
-  release scripts were edited and the same Gradle commands pass locally, but the first real CI run,
-  JitPack build and release will be the actual test. CI now runs the container tests again
-  (Postgres, MySQL, Oracle, SQL Server, Redshift emulator); they need Docker on the runner.
-- **Drivers share one folder and one classpath.** BigQuery and Spanner cannot be installed together
-  (library clash, confirmed). The with-drivers bundle does not contain Spanner, so it is not
-  affected by this pair, but I could not connect to the cloud services to rule out other clashes
-  inside the bundle (BigQuery, Snowflake, Databricks, Redshift all carry large libraries).
-- **DuckLake was not run.** It uses the DuckDB driver that changed (D34); its main path does not
-  depend on the changed behaviour and its fallback goes through the fixed extractor, but it needs
-  a real DuckLake setup to confirm.
+- **MySQL 26.10 officially supports server 8.4+.** It was run here against 8.4.
+- **Kinetica**: existing connection configs need `databaseName: kinetica` with the 7.2 driver (D45).
+  The two matrix rows that send `decimal` and `numeric` to a Kinetica `double` were left alone;
+  Kinetica 7.2 takes decimals up to 28 digits, so they could become `decimal` if you want.
+- **Translation changes are breaking** (D50, D51): generated DDL and many type mappings differ
+  from 2.x. A `diff` on a target created with 2.x will show changes. `V3_MATRIX_CHANGES.md` has
+  every row; the Snowflake, DB2 and Redshift rows could only be checked against documentation.
+- **Library users**: the modules now need Java 21 (D42), and `transfer` pulls in `ddl` (D56).
+- **CI and JitPack changes could not be run from here.** The workflow files (including the new
+  action versions, D43), `jitpack.yml` and the release scripts were edited and the same Gradle
+  commands pass locally, but the first real CI run, JitPack build and release will be the actual
+  test. CI runs the container tests (Postgres, MySQL, Oracle, SQL Server, Redshift emulator);
+  they need Docker on the runner.
+- **The setup scripts** (`rosetta_setup.sh`, `.bat`) are not in the repo; they carry their own
+  version number and are attached to each release by hand (D44).
+- **DuckLake was not run.** **The DB2 test was never executed** (opt-in with
+  `ROSETTA_TEST_DB2=true`, Intel-only image).
 - **Docker image**: the base changed to Debian slim (D37). If anything downstream relied on Alpine
   tools (`apk`), it needs adjusting.
 - **The version is still 2.10.1.** A `release-3.0.0` branch sets it through the existing script.
-  The README install links also still say v2.10.0.
-- **One build warning remains**: the with-drivers bundle task in `binary/build.gradle` uses a
-  Gradle feature that will stop working in Gradle 10. It works on Gradle 9.
-- **Machine state**: the downloaded Docker images (Oracle, SQL Server, MySQL, Postgres, Redshift
-  emulator, Spanner emulator) and the temp folder `$TMPDIR/rosetta-v3` are still there. Nothing
-  was written to the home folder; your two running containers were not touched.
+- **Build warnings**: two Gradle 10 deprecation warnings remain; both come from inside the
+  runtime-image plugin (`org.beryx.runtime` 2.0.1), not from this build's own scripts.
+- **Machine state**: see the end of `V3_PLAN.md` for the containers, Docker images and temp
+  folders that were created and what was removed.

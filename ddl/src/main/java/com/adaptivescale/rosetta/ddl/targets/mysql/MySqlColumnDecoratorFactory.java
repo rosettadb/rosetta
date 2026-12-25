@@ -5,19 +5,13 @@ import com.adaptivescale.rosetta.ddl.targets.ColumnDataTypeName;
 import com.adaptivescale.rosetta.ddl.targets.ColumnSQLDecorator;
 import com.adaptivescale.rosetta.ddl.targets.ColumnSQLDecoratorFactory;
 import com.adaptivescale.rosetta.ddl.targets.mysql.decorators.DefaultMySQLColumnSQLDecorator;
-import com.adaptivescale.rosetta.ddl.targets.mysql.decorators.MySqlVarcharColumnName;
+import com.adaptivescale.rosetta.ddl.targets.mysql.decorators.MySqlColumnTypeName;
 
 public class MySqlColumnDecoratorFactory implements ColumnSQLDecoratorFactory {
 
     @Override
     public ColumnSQLDecorator decoratorFor(Column column) {
-        ColumnDataTypeName columnDataTypeName;
-        if ("VARCHAR".equalsIgnoreCase(column.getTypeName())) {
-            columnDataTypeName = new MySqlVarcharColumnName();
-        } else {
-            columnDataTypeName = new ColumnDataTypeName() {
-            };
-        }
+        ColumnDataTypeName columnDataTypeName = new MySqlColumnTypeName();
         return new DefaultMySQLColumnSQLDecorator(column, columnDataTypeName);
     }
 }

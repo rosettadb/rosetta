@@ -111,7 +111,7 @@ class Cli implements Callable<Void> {
         }
         // Drivers that use Java's own logging follow the same switch.
         java.util.logging.Logger.getLogger("").setLevel(
-                verbose ? java.util.logging.Level.INFO : java.util.logging.Level.WARNING);
+                verbose ? java.util.logging.Level.INFO : java.util.logging.Level.OFF);
     }
 
     @Override

@@ -73,10 +73,8 @@ if [ x"\${ROSETTA_DRIVERS}" = "x" ]; then
     mkdir -p "\${DRIVERS_PATH}"
 fi
 
-# Add all .jar files from DRIVERS_PATH and its subdirectories to CLASSPATH
-for jar in \$(find "\${DRIVERS_PATH}" -name "*.jar"); do
-    CLASSPATH="\${CLASSPATH}:\${jar}"
-done
+# The JDBC drivers in DRIVERS_PATH are not put on the classpath: the application loads them
+# itself, each driver separately (one jar, or one subfolder with the driver and its jars).
 
 JAVA_HOME="\$APP_HOME"
 JAVACMD="\$JAVA_HOME/bin/java"

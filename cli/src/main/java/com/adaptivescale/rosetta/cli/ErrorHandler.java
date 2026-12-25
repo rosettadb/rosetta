@@ -32,9 +32,9 @@ public class ErrorHandler implements CommandLine.IExecutionExceptionHandler {
                     + " Run 'rosetta drivers --list' to see the drivers that can be downloaded.");
         }
         if (hasLibraryClash(exception)) {
-            err.println("Hint: this usually means two driver jars in the drivers folder contain different"
-                    + " versions of the same library. Keep only the drivers you use in that folder"
-                    + " ('rosetta drivers --show' lists them).");
+            err.println("Hint: a JDBC driver could not find one of its own parts. Each jar and each subfolder"
+                    + " in the drivers folder is loaded as one driver: a driver made of several jars must have"
+                    + " all of them together in one subfolder ('rosetta drivers --show' lists what is there).");
         }
 
         if (ROOT_LOGGER.isDebugEnabled()) {

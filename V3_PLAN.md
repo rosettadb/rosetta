@@ -3,8 +3,9 @@
 This file is the single place to see what V3 covers, what is done and what comes next.
 Decisions taken along the way are in `V3_DECISIONS.md`.
 
-**State: all six phases are done.** Open points that need a person are listed in
-`V3_DECISIONS.md` under "For you to check".
+**State: all phases are done.** Phases 0–6 (first round) were committed and pushed by the owner.
+Phases 7–13 (second round, agreed 2026-12-25) are finished and sit in the working tree, not
+committed. Open points that need a person are listed in `V3_DECISIONS.md` under "For you to check".
 
 **To resume after an interruption:** read "Working rules", then go to "Status" and continue
 from the first phase that is not marked DONE. Each phase lists its own steps with checkboxes.
@@ -28,8 +29,13 @@ the AI/query part, automatic creation of target tables (run `apply` first).
 - Work only inside the project folder and the temp folder. Gradle's cache is redirected:
   `export GRADLE_USER_HOME="$TMPDIR/rosetta-v3/gradle-home"`.
 - Always run Gradle with `--no-daemon` so no process is left behind.
-- One test or app run at a time. If a run hangs, times out or is killed: stop, check no
-  process is left, write it down here, and do not retry or start another run.
+- One test or app run at a time. Every run has a hard time limit (unit runs 5 minutes,
+  container runs 15, builds 10). When a limit hits: kill the run, check no Gradle, Java or
+  test container is left, read the log for the cause. Fix the cause and run once more, or
+  write it down in `V3_DECISIONS.md` and move on. Never re-run a hung run blindly.
+- Second round (phases 7–13) runs hands-free: no stopping to ask. Where a fallback is
+  needed, take it and record it in `V3_DECISIONS.md`.
+- Breaking changes are allowed in V3 (agreed 2026-12-25); backwards compatibility is not a reason to hold back.
 - No loops in tests or diagnostic scripts. Test fixtures are small and fixed.
 - Stability over edge cases. Do not build what is not needed yet.
 
@@ -73,6 +79,13 @@ allprojects { tasks.withType(Test).configureEach {
 | 4 | CLI errors and output | DONE |
 | 5 | `transfer` module and command | DONE |
 | 6 | Docs, CI, final verification | DONE |
+| 7 | Quick fixes (AI query, Java 21 libraries, leftovers) | DONE |
+| 8 | Drivers list (Kinetica latest, one list) | DONE |
+| 9 | Driver loading: each driver as its own group | DONE |
+| 10 | BigQuery: Google's driver against the emulator | DONE (switched) |
+| 11 | Schema translation (precision, scale, length, narrowing rows) | DONE |
+| 12 | Transfer (MySQL streaming, generated/identity columns, self-referencing keys) | DONE |
+| 13 | Wrap-up: full test run, docs | DONE |
 
 ## Phase 0: plan, decisions log, baseline
 
@@ -186,6 +199,126 @@ Files: `transfer/src/main/java/com/adaptivescale/rosetta/transfer/` (`Transfer`,
 
 Not done, on purpose: nothing was committed (git is not available to the assistant here).
 
+## Second round (phases 7–13)
+
+Agreed 2026-12-25 after review of the first round. Each phase ends with its own test before
+the next one starts.
+
+## Phase 7: quick fixes
+
+- [x] AI query: a non-SELECT statement is returned to the user, not executed; the connection is closed
+- [x] Library modules compile for Java 21 (same as the bundled runtime)
+- [x] Gradle 10 deprecation warning in the with-drivers bundle task (gone; two remain from inside the runtime plugin)
+- [x] CI action versions (`checkout`, `setup-java`, `docker/login-action`)
+- [x] README install links follow the release version
+
+## Phase 8: drivers list
+
+- [x] Kinetica: latest 7.2 driver; tried against the Kinetica developer image
+      (fallback if the image will not start here: driver updated, checked that it loads, recorded)
+- [x] `drivers.yaml` is the only driver list; the with-drivers bundle build reads it
+
+## Phase 9: driver loading
+
+Design: each driver loads as its own group. A group is one jar in the drivers folder, or one
+subfolder with the driver jar and its dependency jars. Nothing is hardcoded: any jar that
+carries the standard JDBC driver marker is found, and the driver that accepts the URL is used.
+
+- [x] Loader for the drivers folder (groups, discovery, lookup by URL)
+- [x] Launcher scripts no longer put driver jars on the classpath
+- [x] `drivers --download` and the with-drivers bundle put each driver in its own subfolder
+- [x] Library use stays as it is (drivers on the application classpath still work)
+- [x] Unit test for the loader
+- [x] Each of the 12 drivers tried through the built CLI
+      (fallback for a driver that fails in its own group and cannot be fixed: it keeps loading the old way)
+
+## Phase 10: BigQuery
+
+- [x] Try Google's own JDBC driver against the BigQuery emulator image
+- [x] If it works: switch, adapt extraction and the BigQuery matrix rows. If not: stay on Simba (recorded)
+
+## Phase 11: schema translation
+
+- [x] Generated DDL carries precision, scale and length for every target, capped at the target's limits
+- [x] Matrix rows that narrow a type are fixed; every changed row is listed in `V3_MATRIX_CHANGES.md`
+- [x] `cidr`, `inet`, `interval` and the Postgres geometric types go to text; the `inet` converter is removed
+- [x] ddl tests updated to the new output
+
+## Phase 12: transfer
+
+- [x] MySQL source streams row by row without any URL setting (one ordinary small-table test, no stress test)
+- [x] Generated columns are left out of the insert
+- [x] Identity columns: Postgres, SQL Server, Oracle
+- [x] Self-referencing and circular foreign keys: dropped, loaded, re-created (using the DDL module)
+
+## Phase 13: wrap-up
+
+- [x] Full test run, module by module, one process at a time, each with a time limit
+- [x] Docs updated (`transfer.md`, `drivers.md`, `download_drivers.md`, README)
+- [x] `V3_PLAN.md` and `V3_DECISIONS.md` updated; table of every run with result and time
+
+
+### Every build and test run of the second round
+
+Each run had a hard time limit (unit runs 5 minutes, container runs 15, builds 10 to 25).
+None reached its limit, hung or was killed.
+
+| Run | What | Result | Time |
+|---|---|---|---|
+| p7-qh | `:queryhelper:test` | passed | 5s |
+| p9-compile | `compileJava compileTestJava` | passed | 8s |
+| p9-common-test | `:common:test` | passed | 3s |
+| p9-runtime | `:binary:runtime` | passed | 21s |
+| p9-runtime2 | `:binary:runtime` | passed | 7s |
+| p9-runtime3 | `:binary:runtime` | passed | 7s |
+| p8-runtime | `:binary:runtime` | passed | 6s |
+| p8-bundle | `:binary:runtimeZipWithDrivers_mac_aarch64 --warning-mode all` | passed | 10s |
+| p11-compile | `:ddl:compileJava` | passed | 3s |
+| p11-ddl-test1 | `:ddl:test` | failed as expected: 23 expectations still had the old unsized output | 3s |
+| p11-ddl-test2 | `:ddl:test` | failed: 3 expectations left to update by hand | 4s |
+| p11-ddl-test3 | `:ddl:test` | passed | 3s |
+| p11-ddl-test4 | `:ddl:test --tests *ColumnSizeTest` | passed | 3s |
+| p11-unit | `:translator:test :ddl:test :transfer:test :common:test` | passed | 5s |
+| p11-transfer-it | `:cli:test --tests integration.TransferIntegrationTest` | passed | 11s |
+| p11-runtime | `:binary:runtime` | passed | 6s |
+| p11-ddl-test5 | `:ddl:test` | passed | 4s |
+| p11-runtime2 | `:binary:runtime` | passed | 6s |
+| p11-unit2 | `:translator:test :ddl:test :transfer:test` | passed | 3s |
+| p11-runtime3 | `:binary:runtime` | passed | 6s |
+| p12-compile | `:transfer:compileJava` | passed | 4s |
+| p12-transfer-test1 | `:transfer:test` | passed | 3s |
+| p12-unit2 | `:common:test :transfer:test` | passed | 4s |
+| p12-transfer-it | `:cli:test --tests integration.TransferIntegrationTest` | passed | 11s |
+| p12-runtime | `:binary:runtime` | passed | 6s |
+| p12-unit3 | `:transfer:test` | passed | 3s |
+| p12-runtime2 | `:binary:runtime` | passed | 6s |
+| p13-unit | `clean :common:test :translator:test :ddl:test :queryhelper:test :transfer:test` | passed | 9s |
+| p13-cli | `:cli:test` | passed | 81s |
+| p13-zips | `:binary:runtimeZip :binary:runtimeZipWithDrivers_mac_aarch64 :cli:jar --warning-mode all` | passed | 49s |
+| p13-zips2 | `:binary:runtimeZip :binary:runtimeZipWithDrivers_mac_aarch64 --info` | passed | 68s |
+| p13-runtime-again | `:binary:runtime` | passed | 2s |
+| p13-jitpack | `JITPACK=true publishToMavenLocal` | passed | 6s |
+| p13-zips2 | `:binary:runtimeZip :binary:runtimeZipWithDrivers_mac_aarch64 (from clean)` | passed | 68s |
+
+Runs of the built CLI against the throwaway databases (connect, extract, apply, diff, transfer)
+are described in `V3_DECISIONS.md` (D45, D47, D49, D53) and were each a few seconds.
+
+Final totals: common 12, translator 3, ddl 210 (10 skipped by design), queryhelper 4,
+transfer 43, cli 55 (7 skipped: the opt-in DB2 tests).
+
+### Machine state after the second round
+
+- Removed: the throwaway containers `rosetta-v3-pg`, `rosetta-v3-mysql`, `rosetta-v3-mssql`,
+  `rosetta-v3-oracle`, `rosetta-v3-spanner`, `rosetta-v3-bq`, `rosetta-v3-kinetica`, and the test
+  image `rosetta-v3-check`. No Gradle or Java process is left. The owner's own containers were not touched.
+- Left in place, can be deleted at any time:
+  - Docker images pulled for the tests. New in this round: `kinetica/kinetica-cpu` (6.8 GB) and
+    `ghcr.io/goccy/bigquery-emulator` (0.5 GB).
+  - `$TMPDIR/rosetta-v3` (about 2.6 GB): Gradle cache, Java 21, downloaded drivers, test projects,
+    logs, the Kinetica data folder (`kinetica-persist`) and Kinetica's installer script.
+  - `binary/build` in the project (about 2.5 GB): the four platform Java downloads and the packages.
+- Nothing was written to the home folder.
+
 ## Progress log
 
 - 2026-12-24: Plan written. Machine: Apple Silicon (arm64), Java 11 (Temurin 11.0.32),
@@ -212,3 +345,27 @@ Not done, on purpose: nothing was committed (git is not available to the assista
   (`rosetta-v3-pg`, `rosetta-v3-mysql80`, `rosetta-v3-spanner`) were stopped and removed.
   Left in place: downloaded Docker images, and `$TMPDIR/rosetta-v3` (Gradle cache, Java 21,
   downloaded drivers, test projects, logs), which can be deleted at any time.
+- 2026-12-25: First round committed and pushed by the owner. Second round agreed (phases 7–13),
+  started hands-free.
+- 2026-12-25: Phase 7 done (queryhelper tests 4 pass). Phases 8 and 9 written together:
+  `common/.../DriverFolder.java` is the loader, `DriverManagerDriverProvider` asks it first.
+  Through the built CLI with all 12 drivers in one folder (`$TMPDIR/rosetta-v3/drv2`, test project
+  `$TMPDIR/rosetta-v3/r2`): Postgres, MySQL, Spanner emulator, DuckDB, SQL Server, Oracle connect;
+  Snowflake, Databricks, Redshift, DB2 reach the network step. Left: Kinetica (developer image
+  being installed with Kinetica's own script into `$TMPDIR/rosetta-v3/kinetica-persist`,
+  container `rosetta-v3-kinetica`), BigQuery (Phase 10), the with-drivers bundle build.
+  Throwaway containers running: `rosetta-v3-pg` (55432), `rosetta-v3-mysql` (53306), `rosetta-v3-spanner` (59010).
+- 2026-12-25: Phases 8, 9, 10 done (see D45–D49). Extra throwaway containers:
+  `rosetta-v3-kinetica` (59191, started by `$TMPDIR/rosetta-v3/kinetica-script/kinetica.sh`),
+  `rosetta-v3-bq` (BigQuery emulator, 59050). Phase 11 started: `ddl/.../targets/SizedTypeName.java`
+  is the shared sizing rule; next step is wiring it into each target's type-name class, then the
+  matrix audit, then updating the ddl tests.
+- 2026-12-25: Phase 11 done (D50–D53). Matrix audit scripts are in `$TMPDIR/rosetta-v3/matrix/`
+  (`classify.py` lists rows that still narrow; `fix.py` and `add_rows.py` were run once and must
+  not be run again). Test projects: `$TMPDIR/rosetta-v3/r3` (Postgres source, all targets),
+  `r4` (MySQL source). Containers running: `rosetta-v3-pg`, `rosetta-v3-mysql`, `rosetta-v3-mssql`
+  (51433), `rosetta-v3-oracle` (51521); stopped: `rosetta-v3-kinetica`, `rosetta-v3-bq`, `rosetta-v3-spanner`.
+  Phase 12 started: transfer changes in `transfer/.../DefaultTransfer.java`.
+- 2026-12-25: Phase 12 done (D54–D57). Phase 13 done: full test run green, docs updated,
+  packages rebuilt from a clean state. The clean rebuild exposed a first-round mistake in the
+  Java downloads for the platform packages (D58), now fixed and verified. All containers removed.

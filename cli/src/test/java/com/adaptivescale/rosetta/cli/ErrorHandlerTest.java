@@ -66,7 +66,7 @@ class ErrorHandlerTest {
         String output = errors.toString();
         assertTrue(output.startsWith("Error: NoSuchMethodError: 'io.grpc.Builder"), output);
         assertFalse(output.contains("Error while calling command"), output);
-        assertTrue(output.contains("two driver jars"), output);
+        assertTrue(output.contains("together in one subfolder"), output);
     }
 
     @Test

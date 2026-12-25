@@ -2,6 +2,7 @@ package com.adaptivescale.rosetta.transfer;
 
 import com.adaptivescale.rosetta.common.JDBCDriverProvider;
 import com.adaptivescale.rosetta.common.JDBCUtils;
+import com.adaptivescale.rosetta.common.helpers.TableOrder;
 import com.adaptivescale.rosetta.common.models.Column;
 import com.adaptivescale.rosetta.common.models.Database;
 import com.adaptivescale.rosetta.common.models.ForeignKey;
@@ -10,8 +11,12 @@ import com.adaptivescale.rosetta.common.models.input.Connection;
 import com.adaptivescale.rosetta.transfer.converter.ColumnConverter;
 import com.adaptivescale.rosetta.transfer.converter.ColumnInfo;
 import com.adaptivescale.rosetta.transfer.converter.ConverterRegistry;
+import com.adaptivescale.rosetta.transfer.dialect.TargetTable;
+import com.adaptivescale.rosetta.transfer.dialect.TransferDialect;
+import com.adaptivescale.rosetta.transfer.dialect.TransferDialects;
 import lombok.extern.slf4j.Slf4j;
 
+import java.sql.DatabaseMetaData;
 import java.sql.Driver;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -59,7 +64,11 @@ public class DefaultTransfer implements Transfer {
     public TransferResult transfer(Database sourceModel, Database targetModel) throws SQLException {
         List<TableTransferResult> results = new ArrayList<>();
         List<TablePair> pairs = planTables(sourceModel, targetModel, results);
-        List<TablePair> ordered = orderParentsFirst(pairs);
+        TableOrder order = TableOrder.of(pairs.stream().map(pair -> pair.targetTable).collect(Collectors.toList()));
+        List<TablePair> ordered = inOrder(pairs, order);
+        SuspendedForeignKeys foreignKeys = SuspendedForeignKeys.plan(target.getDbType(), order);
+        TransferDialect sourceDialect = TransferDialects.forDatabase(source.getDbType());
+        TransferDialect targetDialect = TransferDialects.forDatabase(target.getDbType());
 
         try (java.sql.Connection sourceJdbc = open(source);
              java.sql.Connection targetJdbc = open(target)) {
@@ -68,36 +77,47 @@ public class DefaultTransfer implements Transfer {
             String sourceQuote = identifierQuote(sourceJdbc);
             String targetQuote = identifierQuote(targetJdbc);
 
-            for (TablePair pair : ordered) {
-                TableTransferResult result;
-                try {
-                    result = transferTable(pair, sourceJdbc, sourceQuote, targetJdbc, targetQuote, targetTransactional);
-                } catch (SQLException | RuntimeException e) {
-                    rollbackQuietly(targetJdbc, targetTransactional);
-                    result = TableTransferResult.failed(pair.name(), describe(e));
-                } finally {
-                    // Ends the read transaction on the source and releases its cursor.
-                    rollbackQuietly(sourceJdbc, sourceTransactional);
+            foreignKeys.drop(targetJdbc, targetTransactional);
+            try {
+                for (TablePair pair : ordered) {
+                    TableTransferResult result;
+                    try {
+                        result = transferTable(pair, sourceJdbc, sourceQuote, sourceDialect,
+                                targetJdbc, targetQuote, targetDialect, targetTransactional);
+                    } catch (SQLException | RuntimeException e) {
+                        rollbackQuietly(targetJdbc, targetTransactional);
+                        result = TableTransferResult.failed(pair.name(), describe(e));
+                    } finally {
+                        // Ends the read transaction on the source and releases its cursor.
+                        rollbackQuietly(sourceJdbc, sourceTransactional);
+                    }
+                    report(result);
+                    results.add(result);
                 }
-                report(result);
-                results.add(result);
+            } finally {
+                for (TableTransferResult notRestored : foreignKeys.restore(targetJdbc, targetTransactional)) {
+                    report(notRestored);
+                    results.add(notRestored);
+                }
             }
         }
         return new TransferResult(results);
     }
 
     private TableTransferResult transferTable(TablePair pair,
-                                              java.sql.Connection sourceJdbc, String sourceQuote,
-                                              java.sql.Connection targetJdbc, String targetQuote,
+                                              java.sql.Connection sourceJdbc, String sourceQuote, TransferDialect sourceDialect,
+                                              java.sql.Connection targetJdbc, String targetQuote, TransferDialect targetDialect,
                                               boolean targetTransactional) throws SQLException {
         String sourceName = qualifiedName(pair.sourceTable, sourceQuote);
         String targetName = qualifiedName(pair.targetTable, targetQuote);
 
         Map<String, ColumnInfo> targetColumns;
+        Set<String> numberedByTheTarget = new HashSet<>();
         try (Statement check = targetJdbc.createStatement()) {
             check.setMaxRows(1);
             try (ResultSet existing = check.executeQuery("SELECT * FROM " + targetName)) {
                 targetColumns = describeColumns(existing.getMetaData(), target.getDbType());
+                numberedByTheTarget.addAll(autoIncrementColumns(existing.getMetaData()));
                 if (existing.next()) {
                     rollbackQuietly(targetJdbc, targetTransactional);
                     return TableTransferResult.skipped(pair.name(),
@@ -105,29 +125,51 @@ public class DefaultTransfer implements Transfer {
                 }
             }
         }
+        Set<String> computedByTheTarget = generatedColumns(targetJdbc, pair.targetTable);
 
         long rows = 0;
+        TargetTable targetTable = null;
         try (Statement select = sourceJdbc.createStatement(ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY)) {
-            select.setFetchSize(options.getBatchSize());
+            sourceDialect.streamRows(select, options.getBatchSize());
             try (ResultSet sourceRows = select.executeQuery("SELECT * FROM " + sourceName)) {
                 List<ColumnInfo> sourceColumns = new ArrayList<>(
                         describeColumns(sourceRows.getMetaData(), source.getDbType()).values());
 
+                // The position of a column in the source row and in the INSERT differ once a column is left out.
                 List<ColumnConverter> columnConverters = new ArrayList<>();
-                for (ColumnInfo sourceColumn : sourceColumns) {
+                List<Integer> sourcePositions = new ArrayList<>();
+                List<String> identityColumns = new ArrayList<>();
+                for (int position = 0; position < sourceColumns.size(); position++) {
+                    ColumnInfo sourceColumn = sourceColumns.get(position);
                     ColumnInfo targetColumn = targetColumns.get(lower(sourceColumn.getName()));
                     if (targetColumn == null) {
                         throw new TableFailure("column \"" + sourceColumn.getName()
                                 + "\" does not exist in the target table");
                     }
+                    if (computedByTheTarget.contains(lower(targetColumn.getName()))) {
+                        log.info("{}: column \"{}\" is computed by the target database and is not copied.",
+                                pair.name(), targetColumn.getName());
+                        continue;
+                    }
+                    if (numberedByTheTarget.contains(lower(targetColumn.getName()))) {
+                        identityColumns.add(targetColumn.getName());
+                    }
                     columnConverters.add(converters.resolve(sourceColumn, targetColumn));
+                    sourcePositions.add(position + 1);
+                }
+                if (columnConverters.isEmpty()) {
+                    throw new TableFailure("no column of the source table can be written to the target table");
                 }
 
-                String insert = insertStatement(targetName, columnConverters, targetQuote);
+                targetTable = new TargetTable(pair.targetTable.getSchema(), pair.targetTable.getName(),
+                        targetQuote, identityColumns);
+                targetDialect.beforeRows(targetJdbc, targetTable);
+
+                String insert = insertStatement(targetDialect, targetTable, columnConverters, targetQuote);
                 try (PreparedStatement statement = targetJdbc.prepareStatement(insert)) {
                     int pending = 0;
                     while (sourceRows.next()) {
-                        bindRow(sourceRows, statement, columnConverters);
+                        bindRow(sourceRows, statement, columnConverters, sourcePositions);
                         statement.addBatch();
                         pending++;
                         rows++;
@@ -140,13 +182,79 @@ public class DefaultTransfer implements Transfer {
                         writeBatch(statement, rows - pending + 1, rows);
                     }
                 }
+                targetDialect.afterRows(targetJdbc, targetTable);
+            }
+
+            if (targetTransactional) {
+                targetJdbc.commit();
+            }
+            return TableTransferResult.copied(pair.name(), rows);
+        } catch (SQLException | RuntimeException e) {
+            // Undo the rows first, so that cleaning up below never commits half a table.
+            rollbackQuietly(targetJdbc, targetTransactional);
+            throw e;
+        } finally {
+            if (targetTable != null) {
+                try {
+                    targetDialect.cleanUp(targetJdbc, targetTable);
+                    if (targetTransactional) {
+                        targetJdbc.commit();
+                    }
+                } catch (SQLException | RuntimeException e) {
+                    log.warn("{}: the target table could not be put back to its normal state: {}",
+                            pair.name(), describe(e));
+                }
             }
         }
+    }
 
-        if (targetTransactional) {
-            targetJdbc.commit();
+    /** Lower-case names of the columns the database numbers by itself, as its driver reports them. */
+    private static Set<String> autoIncrementColumns(ResultSetMetaData metaData) {
+        Set<String> names = new HashSet<>();
+        try {
+            for (int index = 1; index <= metaData.getColumnCount(); index++) {
+                if (metaData.isAutoIncrement(index)) {
+                    names.add(lower(metaData.getColumnName(index)));
+                }
+            }
+        } catch (SQLException | RuntimeException e) {
+            log.debug("The driver does not say which columns are numbered automatically: {}", e.getMessage());
         }
-        return TableTransferResult.copied(pair.name(), rows);
+        return names;
+    }
+
+    /**
+     * Lower-case names of the columns whose value the target database computes from other
+     * columns. They cannot be written, so they are left out of the INSERT.
+     */
+    private static Set<String> generatedColumns(java.sql.Connection targetJdbc, Table table) {
+        Set<String> names = new HashSet<>();
+        try {
+            DatabaseMetaData metaData = targetJdbc.getMetaData();
+            String namePattern = table.getName().replace("\\", "\\\\").replace("_", "\\_").replace("%", "\\%");
+            String escape = metaData.getSearchStringEscape();
+            if (escape == null || !escape.equals("\\")) {
+                namePattern = table.getName();
+            }
+            try (ResultSet columns = metaData.getColumns(null, null, namePattern, null)) {
+                while (columns.next()) {
+                    if (!lower(columns.getString("TABLE_NAME")).equals(lower(table.getName()))) {
+                        continue;
+                    }
+                    String schema = columns.getString("TABLE_SCHEM");
+                    String catalog = columns.getString("TABLE_CAT");
+                    boolean sameSchema = table.getSchema() == null || table.getSchema().isBlank()
+                            || lower(table.getSchema()).equals(lower(schema))
+                            || lower(table.getSchema()).equals(lower(catalog));
+                    if (sameSchema && "YES".equalsIgnoreCase(columns.getString("IS_GENERATEDCOLUMN"))) {
+                        names.add(lower(columns.getString("COLUMN_NAME")));
+                    }
+                }
+            }
+        } catch (SQLException | RuntimeException e) {
+            log.debug("The driver does not say which columns are computed: {}", e.getMessage());
+        }
+        return names;
     }
 
     private void writeBatch(PreparedStatement statement, long firstRow, long lastRow) {
@@ -158,13 +266,14 @@ public class DefaultTransfer implements Transfer {
     }
 
     private void bindRow(ResultSet sourceRows, PreparedStatement statement,
-                         List<ColumnConverter> columnConverters) {
+                         List<ColumnConverter> columnConverters, List<Integer> sourcePositions) {
         for (int position = 0; position < columnConverters.size(); position++) {
             ColumnConverter converter = columnConverters.get(position);
+            int sourcePosition = sourcePositions.get(position);
             try {
-                converter.apply(sourceRows, position + 1, statement, position + 1);
+                converter.apply(sourceRows, sourcePosition, statement, position + 1);
             } catch (SQLException | RuntimeException e) {
-                throw new TableFailure(valueProblem(converter, sourceRows, position + 1, e));
+                throw new TableFailure(valueProblem(converter, sourceRows, sourcePosition, e));
             }
         }
     }
@@ -213,52 +322,15 @@ public class DefaultTransfer implements Transfer {
         return pairs;
     }
 
-    /**
-     * Orders tables so that a table referenced by a foreign key is filled before the table
-     * that references it. Tables that reference each other cannot be ordered and keep their place.
-     */
-    static List<TablePair> orderParentsFirst(List<TablePair> pairs) {
-        Map<String, Set<String>> parentsByTable = new LinkedHashMap<>();
-        Set<String> known = pairs.stream().map(pair -> lower(pair.targetTable.getName())).collect(Collectors.toSet());
-        for (TablePair pair : pairs) {
-            String name = lower(pair.targetTable.getName());
-            Set<String> parents = new HashSet<>();
-            for (Column column : columnsOf(pair.targetTable)) {
-                if (column.getForeignKeys() == null) {
-                    continue;
-                }
-                for (ForeignKey foreignKey : column.getForeignKeys()) {
-                    String parent = lower(foreignKey.getPrimaryTableName());
-                    if (!parent.equals(name) && known.contains(parent)) {
-                        parents.add(parent);
-                    }
-                }
-            }
-            parentsByTable.put(name, parents);
-        }
-
+    /** The pairs in the order of their target tables: referenced tables before the tables that reference them. */
+    static List<TablePair> inOrder(List<TablePair> pairs, TableOrder order) {
         List<TablePair> ordered = new ArrayList<>();
-        Set<String> placed = new HashSet<>();
-        boolean progressed = true;
-        while (ordered.size() < pairs.size() && progressed) {
-            progressed = false;
+        for (Table table : order.getTables()) {
             for (TablePair pair : pairs) {
-                String name = lower(pair.targetTable.getName());
-                if (!placed.contains(name) && placed.containsAll(parentsByTable.get(name))) {
+                if (pair.targetTable == table) {
                     ordered.add(pair);
-                    placed.add(name);
-                    progressed = true;
                 }
             }
-        }
-
-        if (ordered.size() < pairs.size()) {
-            List<TablePair> unordered = pairs.stream()
-                    .filter(pair -> !placed.contains(lower(pair.targetTable.getName())))
-                    .collect(Collectors.toList());
-            log.warn("These tables reference each other through foreign keys and are copied in model order: {}",
-                    unordered.stream().map(TablePair::name).collect(Collectors.joining(", ")));
-            ordered.addAll(unordered);
         }
         return ordered;
     }
@@ -315,12 +387,13 @@ public class DefaultTransfer implements Transfer {
         return quoted(table.getSchema(), quote) + "." + name;
     }
 
-    private static String insertStatement(String targetName, List<ColumnConverter> columnConverters, String quote) {
+    private static String insertStatement(TransferDialect dialect, TargetTable table,
+                                          List<ColumnConverter> columnConverters, String quote) {
         String columns = columnConverters.stream()
                 .map(converter -> quoted(converter.getTargetColumn().getName(), quote))
                 .collect(Collectors.joining(", "));
         String parameters = columnConverters.stream().map(converter -> "?").collect(Collectors.joining(", "));
-        return "INSERT INTO " + targetName + " (" + columns + ") VALUES (" + parameters + ")";
+        return dialect.insertStatement(table, columns, parameters);
     }
 
     /** Columns of a query result in their order, keyed by lower-case name. */

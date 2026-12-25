@@ -1,5 +1,15 @@
 import org.beryx.runtime.util.Util
 
+buildscript {
+    repositories {
+        mavenCentral()
+    }
+    dependencies {
+        // Reads the driver list (cli/src/main/resources/drivers.yaml) for the *-with-drivers bundles.
+        classpath 'org.yaml:snakeyaml:2.5'
+    }
+}
+
 plugins {
     id 'org.beryx.runtime' version '2.0.1'
 }
@@ -25,6 +35,9 @@ ext{
 // Java bundled with the CLI. All four platforms must use the same release.
 // The downloads are version-pinned, so they are fetched once and reused (overwrite = false);
 // unpacking them again on every build fails on the read-only files inside the archives.
+// 'pathToHome' must NOT be set here: with it the plugin takes the Java as already downloaded
+// without looking, and on a clean build every platform would silently get the Java of the
+// build machine. Without it the plugin looks for the unpacked Java and downloads it when missing.
 def jdkRelease = 'jdk-21.0.13.1+2'
 def jdkFileSuffix = '21.0.13.1_2'
 def jdkBaseUrl = "https://github.com/adoptium/temurin21-binaries/releases/download/${jdkRelease.replace('+', '%2B')}"
@@ -68,7 +81,6 @@ runtime {
             downloadDir = "${layout.buildDirectory.get().asFile}/jdklinux"
             archiveName = "linux-x64"
             archiveExtension = "tar.gz"
-            pathToHome = "${jdkRelease}/"
             overwrite = false
         }
     }
@@ -79,7 +91,6 @@ runtime {
             downloadDir = "${layout.buildDirectory.get().asFile}/jdkmac"
             archiveName = "mac"
             archiveExtension = "tar.gz"
-            pathToHome = "${jdkRelease}/Contents/Home"
             overwrite = false
         }
     }
@@ -90,7 +101,6 @@ runtime {
             downloadDir = "${layout.buildDirectory.get().asFile}/jdkmac_arm"
             archiveName = "mac_arm"
             archiveExtension = "tar.gz"
-            pathToHome = "${jdkRelease}/Contents/Home"
             overwrite = false
         }
     }
@@ -101,7 +111,6 @@ runtime {
             downloadDir = "${layout.buildDirectory.get().asFile}/jdkwin"
             archiveName = "win"
             archiveExtension = "zip"
-            pathToHome = "${jdkRelease}"
             overwrite = false
         }
     }
@@ -119,37 +128,45 @@ runtime {
 def driverDownloadsDir = layout.buildDirectory.dir('driver-downloads')
 def driversDir = layout.buildDirectory.dir('drivers')
 
-// JDBC drivers packaged into the bundles (keep versions in line with cli/src/main/resources/drivers.yaml).
-// Plain .jar links are copied as is.
-// .zip links are extracted keeping only .jar files ('include' narrows that further,
-// 'flatten' drops the archive's folder structure).
-def bundledDrivers = [
-        [name: 'Google Cloud BigQuery 4.2 (Simba 1.9.0)', url: 'https://storage.googleapis.com/simba-bq-release/jdbc/SimbaJDBCDriverforGoogleBigQuery42_1.9.0.1001.zip'],
-        [name: 'Snowflake 4.4.2', url: 'https://repo1.maven.org/maven2/net/snowflake/snowflake-jdbc/4.4.2/snowflake-jdbc-4.4.2.jar'],
-        [name: 'Postgresql 42.7.15', url: 'https://jdbc.postgresql.org/download/postgresql-42.7.15.jar'],
-        [name: 'Redshift 2.3.1', url: 'https://s3.amazonaws.com/redshift-downloads/drivers/jdbc/2.3.1/redshift-jdbc42-2.3.1.jar'],
-        [name: 'DuckDB 2.0.1.0', url: 'https://repo1.maven.org/maven2/org/duckdb/duckdb_jdbc/2.0.1.0/duckdb_jdbc-2.0.1.0.jar'],
-        [name: 'Databricks 3.5.0', url: 'https://repo1.maven.org/maven2/com/databricks/databricks-jdbc/3.5.0/databricks-jdbc-3.5.0.jar'],
-        [name: 'Kinetica 7.1.7.7', url: 'https://github.com/kineticadb/kinetica-client-jdbc/archive/refs/tags/v7.1.7.7.zip',
-         include: '**/kinetica-jdbc-7.1.7.7-jar-with-dependencies.jar', flatten: true],
-]
+// The one driver list is cli/src/main/resources/drivers.yaml; entries marked 'bundled: true'
+// are packaged. The layout is the same as 'rosetta drivers --download' produces:
+// a .jar link is copied as is, a .zip link (a driver made of several jars) goes into a
+// subfolder of its own, because each jar or subfolder in drivers/ is loaded as one driver.
+def driverListFile = rootProject.file('cli/src/main/resources/drivers.yaml')
+
+interface DriverBundleServices {
+    @javax.inject.Inject FileSystemOperations getFiles()
+    @javax.inject.Inject ArchiveOperations getArchives()
+}
 
 tasks.register('downloadDrivers') {
     description = 'Downloads the JDBC drivers packaged into the *-with-drivers bundles'
+    inputs.file driverListFile
     outputs.dir driversDir
+    def services = project.objects.newInstance(DriverBundleServices)
+    def downloadDirProvider = driverDownloadsDir
+    def targetDirProvider = driversDir
+    def listFile = driverListFile
     doLast {
-        def downloadDir = driverDownloadsDir.get().asFile
-        def targetDir = driversDir.get().asFile
+        def downloadDir = downloadDirProvider.get().asFile
+        def targetDir = targetDirProvider.get().asFile
         downloadDir.mkdirs()
-        targetDir.deleteDir()
+        services.files.delete { delete targetDir }
         targetDir.mkdirs()
 
+        List<Map> allDrivers = new org.yaml.snakeyaml.Yaml().load(listFile.getText('UTF-8')) as List<Map>
+        def bundledDrivers = allDrivers.findAll { it.bundled == true }
+        if (bundledDrivers.isEmpty()) {
+            throw new GradleException("No driver is marked 'bundled: true' in ${listFile}")
+        }
+
         bundledDrivers.each { driver ->
-            def fileName = driver.url.substring(driver.url.lastIndexOf('/') + 1)
+            String link = driver.link
+            def fileName = link.substring(link.lastIndexOf('/') + 1)
             def downloaded = new File(downloadDir, fileName)
             if (!downloaded.exists()) {
-                logger.lifecycle("Downloading ${driver.name} from ${driver.url}")
-                new URL(driver.url).withInputStream { input ->
+                logger.lifecycle("Downloading ${driver.name} from ${link}")
+                new URI(link).toURL().withInputStream { input ->
                     downloaded.withOutputStream { output -> output << input }
                 }
             } else {
@@ -157,17 +174,15 @@ tasks.register('downloadDrivers') {
             }
 
             if (fileName.endsWith('.zip')) {
-                copy {
-                    from zipTree(downloaded)
-                    include driver.include ?: '**/*.jar'
+                def driverFolder = new File(targetDir, fileName.substring(0, fileName.length() - '.zip'.length()))
+                services.files.copy {
+                    from services.archives.zipTree(downloaded)
+                    include '**/*.jar'
                     includeEmptyDirs = false
-                    into targetDir
-                    if (driver.flatten) {
-                        eachFile { it.path = it.name }
-                    }
+                    into driverFolder
                 }
             } else {
-                copy {
+                services.files.copy {
                     from downloaded
                     into targetDir
                 }

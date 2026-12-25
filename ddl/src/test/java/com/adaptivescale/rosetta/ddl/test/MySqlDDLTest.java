@@ -29,16 +29,16 @@ public class MySqlDDLTest {
     @Test
     public void addTable() throws IOException {
         String ddl = generateDDL("add_table");
-        Assertions.assertEquals("\rCREATE TABLE `Position`(`ID` DECIMAL NOT NULL, `DESCRIPTION` VARCHAR(0) NULL," +
-                " `Name` VARCHAR(0) NULL, PRIMARY KEY (`ID`));", ddl);
+        Assertions.assertEquals("\rCREATE TABLE `Position`(`ID` DECIMAL(10) NOT NULL, `DESCRIPTION` VARCHAR(16383) NULL," +
+                " `Name` VARCHAR(16383) NULL, PRIMARY KEY (`ID`));", ddl);
     }
 
     @Test
     public void addTable2() throws IOException {
         String ddl = generateDDL("add_table2");
         Assertions.assertEquals("CREATE SCHEMA IF NOT EXISTS new;\r" +
-                "CREATE TABLE `new`.`Position`(`ID` DECIMAL NOT NULL, `DESCRIPTION` VARCHAR(0) NULL," +
-                " `Name` VARCHAR(0) NULL, PRIMARY KEY (`ID`));", ddl);
+                "CREATE TABLE `new`.`Position`(`ID` DECIMAL(10) NOT NULL, `DESCRIPTION` VARCHAR(16383) NULL," +
+                " `Name` VARCHAR(16383) NULL, PRIMARY KEY (`ID`));", ddl);
     }
 
     @Test
@@ -50,20 +50,20 @@ public class MySqlDDLTest {
     @Test
     public void addColumn() throws IOException {
         String ddl = generateDDL("add_column");
-        Assertions.assertEquals("ALTER TABLE `Position` ADD COLUMN `DESCRIPTION` varchar(0) NULL;", ddl);
+        Assertions.assertEquals("ALTER TABLE `Position` ADD COLUMN `DESCRIPTION` varchar(100) NULL;", ddl);
     }
 
     @Test
     public void addColumnWithForeignKey() throws IOException {
         String ddl = generateDDL("add_column_with_foreign_key");
-        Assertions.assertEquals("ALTER TABLE `PLAYER` ADD COLUMN `POSITION_ID` numeric NULL;\r" +
+        Assertions.assertEquals("ALTER TABLE `PLAYER` ADD COLUMN `POSITION_ID` numeric(38) NULL;\r" +
                 "ALTER TABLE `FBAL`.`PLAYER` ADD CONSTRAINT PLAYER_FK FOREIGN KEY (`POSITION_ID`) REFERENCES  `FBAL`.`Position`(`ID`) ON DELETE NO ACTION ;\r", ddl);
     }
 
     @Test
     public void addColumnAsPrimaryKey() throws IOException {
         String ddl = generateDDL("add_column_as_primary_key");
-        Assertions.assertEquals("ALTER TABLE `PLAYER` ADD COLUMN `ID` numeric NOT NULL;\r" +
+        Assertions.assertEquals("ALTER TABLE `PLAYER` ADD COLUMN `ID` numeric(38) NOT NULL;\r" +
                 "ALTER TABLE `PLAYER` ADD PRIMARY KEY (`ID`);", ddl);
     }
 
@@ -82,13 +82,13 @@ public class MySqlDDLTest {
     @Test
     public void alterColumnToNullable() throws IOException {
         String ddl = generateDDL("alter_column_to_nullable");
-        Assertions.assertEquals("ALTER TABLE `PLAYER` MODIFY `ID` numeric NULL;", ddl);
+        Assertions.assertEquals("ALTER TABLE `PLAYER` MODIFY `ID` numeric(38) NULL;", ddl);
     }
 
     @Test
     public void alterColumnToNotNullable() throws IOException {
         String ddl = generateDDL("alter_column_to_not_nullable");
-        Assertions.assertEquals("ALTER TABLE `PLAYER` MODIFY `ID` numeric NOT NULL;", ddl);
+        Assertions.assertEquals("ALTER TABLE `PLAYER` MODIFY `ID` numeric(38) NOT NULL;", ddl);
     }
 
     @Test

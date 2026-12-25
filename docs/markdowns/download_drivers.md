@@ -2,11 +2,11 @@
 You need the JDBC drivers to connect to the sources/targets that you will use with the rosetta tool.
 The JDBC drivers for the rosetta supported databases can be downloaded from the following URLs:
 
-- [BigQuery JDBC 4.2 (Simba 1.9.0)](https://storage.googleapis.com/simba-bq-release/jdbc/SimbaJDBCDriverforGoogleBigQuery42_1.9.0.1001.zip)
+- [BigQuery JDBC 1.13.1](https://repo1.maven.org/maven2/com/google/cloud/google-cloud-bigquery-jdbc/1.13.1/google-cloud-bigquery-jdbc-1.13.1-all.jar)
 - [Snowflake JDBC 4.4.2](https://repo1.maven.org/maven2/net/snowflake/snowflake-jdbc/4.4.2/snowflake-jdbc-4.4.2.jar)
 - [Postgresql JDBC 42.7.15](https://jdbc.postgresql.org/download/postgresql-42.7.15.jar)
 - [MySQL JDBC 26.10.0](https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/26.10.0/mysql-connector-j-26.10.0.jar)
-- [Kinetica JDBC 7.1.7.7](https://github.com/kineticadb/kinetica-client-jdbc/archive/refs/tags/v7.1.7.7.zip)
+- [Kinetica JDBC 7.2.3.36](https://repo1.maven.org/maven2/com/kinetica/kinetica-jdbc/7.2.3.36/kinetica-jdbc-7.2.3.36-jar-with-dependencies.jar)
 - [Google Cloud Spanner JDBC 2.53.0](https://repo1.maven.org/maven2/com/google/cloud/google-cloud-spanner-jdbc/2.53.0/google-cloud-spanner-jdbc-2.53.0-single-jar-with-dependencies.jar)
 - [SQL Server JDBC 13.6.3](https://repo1.maven.org/maven2/com/microsoft/sqlserver/mssql-jdbc/13.6.3.jre11/mssql-jdbc-13.6.3.jre11.jar)
 - [DB2 JDBC 12.1.5.0](https://repo1.maven.org/maven2/com/ibm/db2/jcc/12.1.5.0/jcc-12.1.5.0.jar)
@@ -15,7 +15,9 @@ The JDBC drivers for the rosetta supported databases can be downloaded from the 
 - [DuckDB JDBC 2.0.1.0](https://repo1.maven.org/maven2/org/duckdb/duckdb_jdbc/2.0.1.0/duckdb_jdbc-2.0.1.0.jar)
 - [Databricks JDBC 3.5.0](https://repo1.maven.org/maven2/com/databricks/databricks-jdbc/3.5.0/databricks-jdbc-3.5.0.jar)
 
-Put only the drivers you use into the drivers folder. Some drivers bring their own copies of the same libraries (for example BigQuery and Google Cloud Spanner), and those can clash when both are present.
+Put a driver that is a single `.jar` straight into the drivers folder. A driver made of several jars goes into a subfolder of its own. Each driver is loaded separately, so drivers that bring their own copies of the same libraries (for example BigQuery and Google Cloud Spanner) can be installed side by side. See [drivers](drivers.md).
+
+The BigQuery driver is Google's own JDBC driver. It uses the same connection strings as the Simba driver that was listed here before; the Simba driver still works when its jars are kept together in one subfolder.
 
 ### Example connection string configurations for databases
 
@@ -53,6 +55,7 @@ url: jdbc:mysql://<USER>:<PASSWORD>@<HOST>:3306/<DATABASE>
 ```
 url: jdbc:kinetica:URL=http://<HOST>:9191;CombinePrepareAndExecute=1
 ```
+With the 7.2 driver the connection also needs `databaseName: kinetica` in the config file; with an empty database name no tables are found.
 
 ### Google Cloud Spanner
 ```

@@ -3,6 +3,7 @@ package com.adaptivescale.rosetta.ddl.targets.kinetica;
 import com.adaptivescale.rosetta.common.annotations.RosettaModule;
 import com.adaptivescale.rosetta.common.models.Column;
 import com.adaptivescale.rosetta.common.models.Database;
+import com.adaptivescale.rosetta.common.helpers.TableOrder;
 import com.adaptivescale.rosetta.common.models.ForeignKey;
 import com.adaptivescale.rosetta.common.models.Table;
 import com.adaptivescale.rosetta.common.models.Index;
@@ -128,7 +129,9 @@ public class KineticaDDLGenerator implements DDL {
             stringBuilder.append("\r");
         }
 
-        stringBuilder.append(database.getTables()
+        // Foreign keys are written inside CREATE TABLE, so a table must be created after
+        // the tables it references.
+        stringBuilder.append(TableOrder.of(database.getTables()).getTables()
             .stream()
             .map(table -> createTable(table, dropTableIfExists))
             .collect(Collectors.joining("\r\r")));

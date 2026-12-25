@@ -23,16 +23,16 @@ public class SnowflakeDDLTest {
         String ddl = generateDDL("clean_database");
         Assertions.assertEquals("CREATE SCHEMA IF NOT EXISTS \"ROSETTA\";\r" +
                 "USE SCHEMA \"ROSETTA\";\n" +
-                "CREATE TABLE \"PLAYER\"(\"Name\" VARCHAR, \"Position\" VARCHAR, \"Number\" NUMBER not null);\r" +
+                "CREATE TABLE \"PLAYER\"(\"Name\" VARCHAR(100), \"Position\" VARCHAR(100), \"Number\" NUMBER(38) not null);\r" +
                 "USE SCHEMA \"ROSETTA\";\n" +
-                "CREATE TABLE \"USER\"(\"USER_ID\" NUMBER not null, PRIMARY KEY (\"USER_ID\"));", ddl);
+                "CREATE TABLE \"USER\"(\"USER_ID\" NUMBER(38) not null, PRIMARY KEY (\"USER_ID\"));", ddl);
     }
 
     @Test
     public void addTable() throws IOException {
         String ddl = generateDDL("add_table");
         Assertions.assertEquals("USE SCHEMA \"ROSETTA\";\n" +
-                "CREATE TABLE \"PLAYER\"(\"Name\" VARCHAR, \"Position\" VARCHAR, \"Number\" NUMBER not null);", ddl);
+                "CREATE TABLE \"PLAYER\"(\"Name\" VARCHAR(100), \"Position\" VARCHAR(100), \"Number\" NUMBER(38) not null);", ddl);
     }
 
     @Test
@@ -40,7 +40,7 @@ public class SnowflakeDDLTest {
         String ddl = generateDDL("add_table2");
         Assertions.assertEquals("CREATE SCHEMA IF NOT EXISTS \"NEW\";\r" +
                 "USE SCHEMA \"NEW\";\n" +
-                "CREATE TABLE \"PLAYER\"(\"Name\" VARCHAR, \"Position\" VARCHAR, \"Number\" NUMBER not null);", ddl);
+                "CREATE TABLE \"PLAYER\"(\"Name\" VARCHAR(100), \"Position\" VARCHAR(100), \"Number\" NUMBER(38) not null);", ddl);
     }
 
     @Test
@@ -54,7 +54,7 @@ public class SnowflakeDDLTest {
     public void addColumn() throws IOException {
         String ddl = generateDDL("add_column");
         Assertions.assertEquals("USE SCHEMA \"ROSETTA\";\n" +
-                "ALTER TABLE \"PLAYER\" ADD \"Position\" VARCHAR not null;", ddl);
+                "ALTER TABLE \"PLAYER\" ADD \"Position\" VARCHAR(100) not null;", ddl);
     }
 
 
@@ -62,7 +62,7 @@ public class SnowflakeDDLTest {
     public void addColumnWithForeignKey() throws IOException {
         String ddl = generateDDL("add_column_with_foreign_key");
         Assertions.assertEquals("USE SCHEMA \"FBAL\";\n" +
-                "ALTER TABLE \"PLAYER\" ADD \"POSITION_ID\" NUMBER;\r" +
+                "ALTER TABLE \"PLAYER\" ADD \"POSITION_ID\" NUMBER(38);\r" +
                 "USE SCHEMA \"FBAL\";\n" +
                 "ALTER TABLE \"PLAYER\" ADD CONSTRAINT \"PLAYER_FK\" FOREIGN KEY (\"POSITION_ID\") REFERENCES \"Position\"(\"ID\") ON DELETE NO ACTION;\n", ddl);
     }
@@ -71,7 +71,7 @@ public class SnowflakeDDLTest {
     public void addColumnAsPrimaryKey() throws IOException {
         String ddl = generateDDL("add_column_as_primary_key");
         Assertions.assertEquals("USE SCHEMA \"FBAL\";\n" +
-                "ALTER TABLE \"PLAYER\" ADD \"ID\" NUMBER not null;\r" +
+                "ALTER TABLE \"PLAYER\" ADD \"ID\" NUMBER(38) not null;\r" +
                 "USE SCHEMA \"FBAL\";\n" +
                 "ALTER TABLE \"PLAYER\" ADD PRIMARY KEY (\"ID\");", ddl);
     }
@@ -129,7 +129,7 @@ public class SnowflakeDDLTest {
     public void addForeignKey() throws IOException {
         String ddl = generateDDL("add_foreign_key");
         Assertions.assertEquals("USE SCHEMA \"FBAL\";\n" +
-                "ALTER TABLE \"PLAYER\" ADD \"name\" VARCHAR;\r" +
+                "ALTER TABLE \"PLAYER\" ADD \"name\" VARCHAR(100);\r" +
                 "USE SCHEMA \"FBAL\";\n" +
                 "ALTER TABLE \"PLAYER\" ADD CONSTRAINT \"PLAYER_FK\" FOREIGN KEY (\"POSITION_ID\") REFERENCES \"Position\"(\"ID\") ON DELETE NO ACTION;\n", ddl);
     }

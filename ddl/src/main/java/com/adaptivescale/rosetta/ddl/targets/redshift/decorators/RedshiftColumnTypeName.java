@@ -2,20 +2,20 @@ package com.adaptivescale.rosetta.ddl.targets.redshift.decorators;
 
 import com.adaptivescale.rosetta.common.models.Column;
 import com.adaptivescale.rosetta.ddl.targets.ColumnDataTypeName;
-
-import static com.adaptivescale.rosetta.ddl.targets.redshift.Constants.PRECISION_DEFAULTS;
-import static com.adaptivescale.rosetta.ddl.targets.redshift.Constants.PRECISION_TYPES;
+import com.adaptivescale.rosetta.ddl.targets.SizedTypeName;
 
 public class RedshiftColumnTypeName implements ColumnDataTypeName {
 
+    private static final SizedTypeName SIZES = new SizedTypeName()
+            // Without a size Redshift makes NUMERIC (18,0) and VARCHAR 256 characters long.
+            .decimal(38, 37, "(38,18)", "numeric", "decimal")
+            .length(65535, "(65535)", "varchar", "character varying", "nvarchar")
+            .length(4096, "", "char", "character", "bpchar", "nchar")
+            .length(1024000, "", "varbyte", "varbinary");
+
     @Override
     public String nameForColumn(Column column) {
-        StringBuilder builder = new StringBuilder();
-        builder.append(ColumnDataTypeName.super.nameForColumn(column));
-        if ( !PRECISION_DEFAULTS.contains(column.getPrecision()) && PRECISION_TYPES.contains(column.getTypeName().toLowerCase())) {
-            builder.append("(").append(column.getPrecision()).append(")");
-        }
-        return builder.toString();
+        return SIZES.nameForColumn(column);
     }
 
 }

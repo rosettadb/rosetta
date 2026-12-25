@@ -5,8 +5,8 @@ import com.adaptivescale.rosetta.transfer.converter.ColumnInfo;
 import com.adaptivescale.rosetta.transfer.converter.ConverterRegistry;
 import com.adaptivescale.rosetta.transfer.converters.MySqlBitToPostgresBitConverter;
 import com.adaptivescale.rosetta.transfer.converters.MySqlYearConverter;
-import com.adaptivescale.rosetta.transfer.converters.PostgresInetToMySqlUnsignedIntConverter;
 import com.adaptivescale.rosetta.transfer.converters.PostgresMoneyConverter;
+import com.adaptivescale.rosetta.transfer.converters.PostgresUuidToOracleRawConverter;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -52,18 +52,13 @@ class BuiltInConvertersTest {
     }
 
     @Test
-    void ipv4HostAddressBecomesTheNumberMySqlUses() throws SQLException {
-        assertEquals(3232235786L, PostgresInetToMySqlUnsignedIntConverter.toNumber("192.168.1.10"));
-        assertEquals(3232235786L, PostgresInetToMySqlUnsignedIntConverter.toNumber("192.168.1.10/32"));
-        assertEquals(4294967295L, PostgresInetToMySqlUnsignedIntConverter.toNumber("255.255.255.255"));
-        assertEquals(0L, PostgresInetToMySqlUnsignedIntConverter.toNumber("0.0.0.0"));
-    }
-
-    @Test
-    void addressesThatDoNotFitAreRejected() {
-        assertThrows(SQLException.class, () -> PostgresInetToMySqlUnsignedIntConverter.toNumber("192.168.1.0/24"));
-        assertThrows(SQLException.class, () -> PostgresInetToMySqlUnsignedIntConverter.toNumber("::1"));
-        assertThrows(SQLException.class, () -> PostgresInetToMySqlUnsignedIntConverter.toNumber("300.1.1.1"));
+    void uuidBecomesItsSixteenBytes() throws SQLException {
+        byte[] bytes = PostgresUuidToOracleRawConverter.toBytes("00112233-4455-6677-8899-aabbccddeeff");
+        assertEquals(16, bytes.length);
+        assertEquals(0x00, bytes[0]);
+        assertEquals(0x11, bytes[1]);
+        assertEquals((byte) 0xff, bytes[15]);
+        assertThrows(SQLException.class, () -> PostgresUuidToOracleRawConverter.toBytes("not-a-uuid"));
     }
 
     @Test
@@ -81,16 +76,13 @@ class BuiltInConvertersTest {
         ColumnInfo money = new ColumnInfo("postgres", "price", "money", Types.DOUBLE, 0, 0);
         ColumnInfo inet = new ColumnInfo("postgres", "ip", "inet", Types.OTHER, 0, 0);
         ColumnInfo mysqlFloat = new ColumnInfo("mysql", "price", "FLOAT", Types.REAL, 0, 0);
-        ColumnInfo mysqlUnsignedInt = new ColumnInfo("mysql", "ip", "INT UNSIGNED", Types.INTEGER, 0, 0);
-        ColumnInfo mysqlText = new ColumnInfo("mysql", "ip", "TEXT", Types.LONGVARCHAR, 0, 0);
+        ColumnInfo mysqlText = new ColumnInfo("mysql", "ip", "VARCHAR", Types.VARCHAR, 43, 0);
 
         assertInstanceOf(PostgresMoneyConverter.class, registry.resolve(money, mysqlFloat).getReader());
 
-        ColumnConverter inetPair = registry.resolve(inet, mysqlUnsignedInt);
-        assertInstanceOf(PostgresInetToMySqlUnsignedIntConverter.class, inetPair.getReader());
-        assertSame(inetPair.getReader(), inetPair.getWriter());
-
+        // A network address goes to a text column and needs no converter of its own.
         assertSame(registry.getDefaultConverter(), registry.resolve(inet, mysqlText).getReader());
+        assertSame(registry.getDefaultConverter(), registry.resolve(inet, mysqlText).getWriter());
 
         ColumnInfo mysqlYear = new ColumnInfo("mysql", "y", "YEAR", Types.DATE, 0, 0);
         ColumnInfo mysqlBit = new ColumnInfo("mysql", "flag", "BIT", Types.BIT, 1, 0);
