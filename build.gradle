@@ -6,7 +6,7 @@ plugins {
 // The release scripts read the project version from the line below (scripts/version.sh).
 allprojects {
     group = 'com.adaptivescale'
-    version = '2.10.1'
+    version = '3.0.0-beta.1'
 
     repositories {
         mavenCentral()
