@@ -156,9 +156,35 @@ public class TranslationMatrix {
     }
 
     public TranslationModel findBySourceTypeAndSourceColumnTypeAndTargetType(String sourceType, String sourceColumnType, String targetType) {
+        // A type name can hold quotes of its own (DuckDB reports "ENUM('a', 'b')").
         String query = String.format("SELECT * from %s where source_type='%s' and source_column_type='%s' and target_type='%s'",
-                TRANSLATION_TABLE_NAME, sourceType, sourceColumnType.toLowerCase(), targetType);
+                TRANSLATION_TABLE_NAME, quoteSafe(sourceType), quoteSafe(sourceColumnType.toLowerCase()), quoteSafe(targetType));
         return getSingleRecord(query);
+    }
+
+    /**
+     * Which databases a database's types can be translated into: for every source database
+     * of the matrix, the target databases it has rows for. Both in alphabetical order.
+     */
+    public Map<String, List<String>> findTranslationPairs() {
+        String query = String.format("SELECT DISTINCT source_type, target_type from %s order by source_type, target_type",
+                TRANSLATION_TABLE_NAME);
+        Map<String, List<String>> pairs = new java.util.LinkedHashMap<>();
+        try (Connection connection = DriverManager.getConnection(URL);
+             Statement statement = connection.createStatement();
+             ResultSet resultSet = statement.executeQuery(query)) {
+            while (resultSet.next()) {
+                pairs.computeIfAbsent(resultSet.getString(1), source -> new ArrayList<>()).add(resultSet.getString(2));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        return pairs;
+    }
+
+    /** A value as it is written between single quotes in a query. */
+    private static String quoteSafe(String value) {
+        return value == null ? "" : value.replace("'", "''");
     }
 
     public List<TranslationAttributeModel> findByTranslationAttributesByTranslationIds(Integer translationId) {

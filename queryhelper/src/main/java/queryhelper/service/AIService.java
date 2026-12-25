@@ -32,19 +32,29 @@ public class AIService {
 
     public static GenericResponse generateQuery(String userQueryRequest, String apiKey, String aiModel, String databaseDDL, Connection source, Integer showRowLimit, Path dataDirectory, Path outputFileName) {
 
-        GenericResponse response = new GenericResponse();
-        QueryDataResponse data = new QueryDataResponse();
         QueryRequest queryRequest = new QueryRequest();
         queryRequest.setQuery(userQueryRequest);
 
         String query;
         query = generateAIOutput(apiKey, aiModel, queryRequest, source, databaseDDL);
 
+        return runGeneratedQuery(query, queryRequest, source, showRowLimit, dataDirectory, outputFileName);
+    }
+
+    /**
+     * Runs a generated query and builds the response. Only SELECT statements are run.
+     */
+    public static GenericResponse runGeneratedQuery(String query, QueryRequest queryRequest, Connection source, Integer showRowLimit, Path dataDirectory, Path outputFileName) {
+        GenericResponse response = new GenericResponse();
+        QueryDataResponse data = new QueryDataResponse();
+
         boolean selectStatement = isSelectStatement(query);
         if (!selectStatement) {
-            GenericResponse errorResponse = new GenericResponse();
-            errorResponse.setMessage("Generated query, execute on your own will: " + query);
-            errorResponse.setStatusCode(200);
+            // Only SELECT statements are run. Anything else is handed back for the user to decide.
+            GenericResponse notExecuted = new GenericResponse();
+            notExecuted.setMessage("Generated query, execute on your own will: " + query);
+            notExecuted.setStatusCode(200);
+            return notExecuted;
         }
 
         List<Map<String, Object>> records = executeQueryAndGetRecords(query, source, showRowLimit);
@@ -76,11 +86,11 @@ public class AIService {
             DriverManagerDriverProvider driverManagerDriverProvider = new DriverManagerDriverProvider();
             Driver driver = driverManagerDriverProvider.getDriver(source);
             Properties properties = JDBCUtils.setJDBCAuth(source);
-            java.sql.Connection jdbcConnection = driver.connect(source.getUrl(), properties);
-            Statement statement = jdbcConnection.createStatement();
-            statement.setMaxRows(showRowLimit);
-            List<Map<String, Object>> select = QueryHelper.select(statement, query);
-            return select;
+            try (java.sql.Connection jdbcConnection = driver.connect(source.getUrl(), properties);
+                 Statement statement = jdbcConnection.createStatement()) {
+                statement.setMaxRows(showRowLimit);
+                return QueryHelper.select(statement, query);
+            }
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }

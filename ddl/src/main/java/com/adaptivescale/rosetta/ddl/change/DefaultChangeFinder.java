@@ -136,17 +136,7 @@ public class DefaultChangeFinder implements ChangeFinder {
             } else if (foundColumns.size() == 1) {
                 Column actualColumn = foundColumns.get(0);
 
-                boolean same = Objects.equals(expectedColumn.isNullable(), actualColumn.isNullable())
-                        && Objects.equals(expectedColumn.isAutoincrement(), actualColumn.isAutoincrement())
-                        && Objects.equals(expectedColumn.isPrimaryKey(), actualColumn.isPrimaryKey())
-                        && Objects.equals(expectedColumn.getTypeName(), actualColumn.getTypeName())
-                        && Objects.equals(expectedColumn.getPrecision(), actualColumn.getPrecision())
-                        && Objects.equals(expectedColumn.getScale(), actualColumn.getScale())
-                        && Objects.equals(expectedColumn.getOrdinalPosition(), actualColumn.getOrdinalPosition())
-                        && Objects.equals(expectedColumn.getColumnDisplaySize(), actualColumn.getColumnDisplaySize())
-                        && Objects.equals(expectedColumn.getPrimaryKeySequenceId(), actualColumn.getPrimaryKeySequenceId());
-
-                if (!same) {
+                if (!sameColumn(expectedColumn, actualColumn)) {
                     Change<Column> columnChange = ChangeFactory.columnChange(expectedColumn, actualColumn, Change.Status.ALTER, expected);
                     changes.add(columnChange);
                 }
@@ -170,7 +160,25 @@ public class DefaultChangeFinder implements ChangeFinder {
         return changes;
     }
 
-    private List<Change<?>> findChangesForForeignKeys(Column column, List<ForeignKey> expectedForeignKeyList, List<ForeignKey> actualForeignKeyList) {
+    /**
+     * Whether a column of the model and the column of the database are the same.
+     * A database whose driver reports its types differently from how a model names them
+     * has a change finder of its own that overrides this.
+     */
+    protected boolean sameColumn(Column expectedColumn, Column actualColumn) {
+        return Objects.equals(expectedColumn.isNullable(), actualColumn.isNullable())
+                && Objects.equals(expectedColumn.isAutoincrement(), actualColumn.isAutoincrement())
+                && Objects.equals(expectedColumn.isPrimaryKey(), actualColumn.isPrimaryKey())
+                && Objects.equals(expectedColumn.getTypeName(), actualColumn.getTypeName())
+                && Objects.equals(expectedColumn.getPrecision(), actualColumn.getPrecision())
+                && Objects.equals(expectedColumn.getScale(), actualColumn.getScale())
+                && Objects.equals(expectedColumn.getOrdinalPosition(), actualColumn.getOrdinalPosition())
+                && Objects.equals(expectedColumn.getColumnDisplaySize(), actualColumn.getColumnDisplaySize())
+                && Objects.equals(expectedColumn.getPrimaryKeySequenceId(), actualColumn.getPrimaryKeySequenceId());
+    }
+
+    /** The changes between the foreign keys a column should have and the ones it has. */
+    protected List<Change<?>> findChangesForForeignKeys(Column column, List<ForeignKey> expectedForeignKeyList, List<ForeignKey> actualForeignKeyList) {
 
         List<Change<?>> changes = new ArrayList<>();
         if (expectedForeignKeyList == null && actualForeignKeyList == null) {

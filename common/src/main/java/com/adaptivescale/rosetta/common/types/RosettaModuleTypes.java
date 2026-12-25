@@ -25,4 +25,5 @@ public enum RosettaModuleTypes {
     TABLE_EXTRACTOR,
     VIEW_EXTRACTOR,
     DIFF_TESTER,
+    TRANSFER_DIALECT,
 }

@@ -22,27 +22,27 @@ public class SQLServerDDLTest {
         String ddl = generateDDL("clean_database");
         Assertions.assertEquals(("IF NOT EXISTS (SELECT  *    FROM sys.schemas    WHERE name = N'test')EXEC('CREATE SCHEMA test');\n" +
                 "\n" +
-                "CREATE TABLE \"test\".\"Categories\"(\"CategoryID\" int identity NOT NULL , \"CategoryName\" nvarchar NOT NULL , \"Description\" ntext NOT NULL , \"Picture\" image NOT NULL , PRIMARY KEY (\"CategoryID\"));CREATE TABLE \"test\".\"CustomerCustomerDemo\"(\"CustomerID\" nchar NOT NULL , \"CustomerTypeID\" nchar NOT NULL , PRIMARY KEY (\"CustomerID\", \"CustomerTypeID\"));\n" +
+                "CREATE TABLE \"test\".\"Categories\"(\"CategoryID\" int identity NOT NULL , \"CategoryName\" nvarchar(15) NOT NULL , \"Description\" ntext NOT NULL , \"Picture\" image NOT NULL , PRIMARY KEY (\"CategoryID\"));CREATE TABLE \"test\".\"CustomerCustomerDemo\"(\"CustomerID\" nchar(5) NOT NULL , \"CustomerTypeID\" nchar(10) NOT NULL , PRIMARY KEY (\"CustomerID\", \"CustomerTypeID\"));\n" +
                 "\n" +
-                "CREATE TABLE \"test\".\"CustomerDemographics\"(\"CustomerTypeID\" nchar NOT NULL , \"CustomerDesc\" ntext NOT NULL , PRIMARY KEY (\"CustomerTypeID\"));CREATE TABLE \"test\".\"Customers\"(\"CustomerID\" nchar NOT NULL , \"CompanyName\" nvarchar NOT NULL , \"ContactName\" nvarchar NOT NULL , \"ContactTitle\" nvarchar NOT NULL , \"Address\" nvarchar NOT NULL , \"City\" nvarchar NOT NULL , \"Region\" nvarchar NOT NULL , \"PostalCode\" nvarchar NOT NULL , \"Country\" nvarchar NOT NULL , \"Phone\" nvarchar NOT NULL , \"Fax\" nvarchar NOT NULL , PRIMARY KEY (\"CustomerID\"));\n" +
+                "CREATE TABLE \"test\".\"CustomerDemographics\"(\"CustomerTypeID\" nchar(10) NOT NULL , \"CustomerDesc\" ntext NOT NULL , PRIMARY KEY (\"CustomerTypeID\"));CREATE TABLE \"test\".\"Customers\"(\"CustomerID\" nchar(5) NOT NULL , \"CompanyName\" nvarchar(40) NOT NULL , \"ContactName\" nvarchar(30) NOT NULL , \"ContactTitle\" nvarchar(30) NOT NULL , \"Address\" nvarchar(60) NOT NULL , \"City\" nvarchar(15) NOT NULL , \"Region\" nvarchar(15) NOT NULL , \"PostalCode\" nvarchar(10) NOT NULL , \"Country\" nvarchar(15) NOT NULL , \"Phone\" nvarchar(24) NOT NULL , \"Fax\" nvarchar(24) NOT NULL , PRIMARY KEY (\"CustomerID\"));\n" +
                 "\n" +
-                "CREATE TABLE \"test\".\"Employees\"(\"EmployeeID\" int identity NOT NULL , \"LastName\" nvarchar NOT NULL , \"FirstName\" nvarchar NOT NULL , \"Title\" nvarchar NOT NULL , \"TitleOfCourtesy\" nvarchar NOT NULL , \"BirthDate\" datetime NOT NULL , \"HireDate\" datetime NOT NULL , \"Address\" nvarchar NOT NULL , \"City\" nvarchar NOT NULL , \"Region\" nvarchar NOT NULL , \"PostalCode\" nvarchar NOT NULL , \"Country\" nvarchar NOT NULL , \"HomePhone\" nvarchar NOT NULL , \"Extension\" nvarchar NOT NULL , \"Photo\" image NOT NULL , \"Notes\" ntext NOT NULL , \"ReportsTo\" int NOT NULL , \"PhotoPath\" nvarchar NOT NULL , PRIMARY KEY (\"EmployeeID\"));\n" +
+                "CREATE TABLE \"test\".\"Employees\"(\"EmployeeID\" int identity NOT NULL , \"LastName\" nvarchar(20) NOT NULL , \"FirstName\" nvarchar(10) NOT NULL , \"Title\" nvarchar(30) NOT NULL , \"TitleOfCourtesy\" nvarchar(25) NOT NULL , \"BirthDate\" datetime NOT NULL , \"HireDate\" datetime NOT NULL , \"Address\" nvarchar(60) NOT NULL , \"City\" nvarchar(15) NOT NULL , \"Region\" nvarchar(15) NOT NULL , \"PostalCode\" nvarchar(10) NOT NULL , \"Country\" nvarchar(15) NOT NULL , \"HomePhone\" nvarchar(24) NOT NULL , \"Extension\" nvarchar(4) NOT NULL , \"Photo\" image NOT NULL , \"Notes\" ntext NOT NULL , \"ReportsTo\" int NOT NULL , \"PhotoPath\" nvarchar(255) NOT NULL , PRIMARY KEY (\"EmployeeID\"));\n" +
                 "\n" +
-                "CREATE TABLE \"test\".\"EmployeeTerritories\"(\"EmployeeID\" int NOT NULL , \"TerritoryID\" nvarchar NOT NULL , PRIMARY KEY (\"EmployeeID\", \"TerritoryID\"));\n" +
+                "CREATE TABLE \"test\".\"EmployeeTerritories\"(\"EmployeeID\" int NOT NULL , \"TerritoryID\" nvarchar(20) NOT NULL , PRIMARY KEY (\"EmployeeID\", \"TerritoryID\"));\n" +
                 "\n" +
                 "CREATE TABLE \"test\".\"OrderDetails\"(\"OrderDetailsID\" int identity NOT NULL , \"OrderID\" int NOT NULL , \"ProductID\" int NOT NULL , \"UnitPrice\" money NOT NULL , \"Quantity\" smallint NOT NULL , \"Discount\" real NOT NULL , PRIMARY KEY (\"OrderDetailsID\"));\n" +
                 "\n" +
-                "CREATE TABLE \"test\".\"Orders\"(\"OrderID\" int identity NOT NULL , \"CustomerID\" nchar NOT NULL , \"EmployeeID\" int NOT NULL , \"OrderDate\" datetime NOT NULL , \"RequiredDate\" datetime NOT NULL , \"ShippedDate\" datetime NOT NULL , \"ShipVia\" int NOT NULL , \"Freight\" money NOT NULL , \"ShipName\" nvarchar NOT NULL , \"ShipAddress\" nvarchar NOT NULL , \"ShipCity\" nvarchar NOT NULL , \"ShipRegion\" nvarchar NOT NULL , \"ShipPostalCode\" nvarchar NOT NULL , \"ShipCountry\" nvarchar NOT NULL , PRIMARY KEY (\"OrderID\"));\n" +
+                "CREATE TABLE \"test\".\"Orders\"(\"OrderID\" int identity NOT NULL , \"CustomerID\" nchar(5) NOT NULL , \"EmployeeID\" int NOT NULL , \"OrderDate\" datetime NOT NULL , \"RequiredDate\" datetime NOT NULL , \"ShippedDate\" datetime NOT NULL , \"ShipVia\" int NOT NULL , \"Freight\" money NOT NULL , \"ShipName\" nvarchar(40) NOT NULL , \"ShipAddress\" nvarchar(60) NOT NULL , \"ShipCity\" nvarchar(15) NOT NULL , \"ShipRegion\" nvarchar(15) NOT NULL , \"ShipPostalCode\" nvarchar(10) NOT NULL , \"ShipCountry\" nvarchar(15) NOT NULL , PRIMARY KEY (\"OrderID\"));\n" +
                 "\n" +
-                "CREATE TABLE \"test\".\"Products\"(\"ProductID\" int identity NOT NULL , \"ProductName\" nvarchar NOT NULL , \"SupplierID\" int NOT NULL , \"CategoryID\" int NOT NULL , \"QuantityPerUnit\" nvarchar NOT NULL , \"UnitPrice\" money NOT NULL , \"UnitsInStock\" smallint NOT NULL , \"UnitsOnOrder\" smallint NOT NULL , \"ReorderLevel\" smallint NOT NULL , \"Discontinued\" bit NOT NULL , PRIMARY KEY (\"ProductID\"));\n" +
+                "CREATE TABLE \"test\".\"Products\"(\"ProductID\" int identity NOT NULL , \"ProductName\" nvarchar(40) NOT NULL , \"SupplierID\" int NOT NULL , \"CategoryID\" int NOT NULL , \"QuantityPerUnit\" nvarchar(20) NOT NULL , \"UnitPrice\" money NOT NULL , \"UnitsInStock\" smallint NOT NULL , \"UnitsOnOrder\" smallint NOT NULL , \"ReorderLevel\" smallint NOT NULL , \"Discontinued\" bit NOT NULL , PRIMARY KEY (\"ProductID\"));\n" +
                 "\n" +
-                "CREATE TABLE \"test\".\"Region\"(\"RegionID\" int NOT NULL , \"RegionDescription\" nchar NOT NULL , PRIMARY KEY (\"RegionID\"));\n" +
+                "CREATE TABLE \"test\".\"Region\"(\"RegionID\" int NOT NULL , \"RegionDescription\" nchar(50) NOT NULL , PRIMARY KEY (\"RegionID\"));\n" +
                 "\n" +
-                "CREATE TABLE \"test\".\"Shippers\"(\"ShipperID\" int identity NOT NULL , \"CompanyName\" nvarchar NOT NULL , \"Phone\" nvarchar NOT NULL , PRIMARY KEY (\"ShipperID\"));\n" +
+                "CREATE TABLE \"test\".\"Shippers\"(\"ShipperID\" int identity NOT NULL , \"CompanyName\" nvarchar(40) NOT NULL , \"Phone\" nvarchar(24) NOT NULL , PRIMARY KEY (\"ShipperID\"));\n" +
                 "\n" +
-                "CREATE TABLE \"test\".\"Suppliers\"(\"SupplierID\" int identity NOT NULL , \"CompanyName\" nvarchar NOT NULL , \"ContactName\" nvarchar NOT NULL , \"ContactTitle\" nvarchar NOT NULL , \"Address\" nvarchar NOT NULL , \"City\" nvarchar NOT NULL , \"Region\" nvarchar NOT NULL , \"PostalCode\" nvarchar NOT NULL , \"Country\" nvarchar NOT NULL , \"Phone\" nvarchar NOT NULL , \"Fax\" nvarchar NOT NULL , \"HomePage\" ntext NOT NULL , PRIMARY KEY (\"SupplierID\"));\n" +
+                "CREATE TABLE \"test\".\"Suppliers\"(\"SupplierID\" int identity NOT NULL , \"CompanyName\" nvarchar(40) NOT NULL , \"ContactName\" nvarchar(30) NOT NULL , \"ContactTitle\" nvarchar(30) NOT NULL , \"Address\" nvarchar(60) NOT NULL , \"City\" nvarchar(15) NOT NULL , \"Region\" nvarchar(15) NOT NULL , \"PostalCode\" nvarchar(10) NOT NULL , \"Country\" nvarchar(15) NOT NULL , \"Phone\" nvarchar(24) NOT NULL , \"Fax\" nvarchar(24) NOT NULL , \"HomePage\" ntext NOT NULL , PRIMARY KEY (\"SupplierID\"));\n" +
                 "\n" +
-                "CREATE TABLE \"test\".\"Territories\"(\"TerritoryID\" nvarchar NOT NULL , \"TerritoryDescription\" nchar NOT NULL , \"RegionID\" int NOT NULL , PRIMARY KEY (\"TerritoryID\"));\n" +
+                "CREATE TABLE \"test\".\"Territories\"(\"TerritoryID\" nvarchar(20) NOT NULL , \"TerritoryDescription\" nchar(50) NOT NULL , \"RegionID\" int NOT NULL , PRIMARY KEY (\"TerritoryID\"));\n" +
                 "\n" +
                 "ALTER TABLE \"test\".\"CustomerCustomerDemo\" ADD CONSTRAINT \"FK_CustomerCustomerDemo_Customers\" FOREIGN KEY (\"CustomerID\") REFERENCES \"test\".\"Customers\"(\"CustomerID\") ;\n" +
                 "\n" +
@@ -74,7 +74,7 @@ public class SQLServerDDLTest {
     @Test
     public void addTable() throws IOException {
         String ddl = generateDDL("add_table");
-        Assertions.assertEquals(("CREATE TABLE \"test\".\"Territories\"(\"TerritoryID\" nvarchar NOT NULL , \"TerritoryDescription\" nchar NOT NULL , \"RegionID\" int NOT NULL , PRIMARY KEY (\"TerritoryID\"));ALTER TABLE \"test\".\"Territories\" ADD CONSTRAINT \"FK_Territories_Region\" FOREIGN KEY (\"RegionID\") REFERENCES \"test\".\"Region\"(\"RegionID\") ;").replaceAll("(\\r|\\n|\\t)", ""), ddl.replaceAll("(\\r|\\n|\\t)", ""));
+        Assertions.assertEquals(("CREATE TABLE \"test\".\"Territories\"(\"TerritoryID\" nvarchar(20) NOT NULL , \"TerritoryDescription\" nchar(50) NOT NULL , \"RegionID\" int NOT NULL , PRIMARY KEY (\"TerritoryID\"));ALTER TABLE \"test\".\"Territories\" ADD CONSTRAINT \"FK_Territories_Region\" FOREIGN KEY (\"RegionID\") REFERENCES \"test\".\"Region\"(\"RegionID\") ;").replaceAll("(\\r|\\n|\\t)", ""), ddl.replaceAll("(\\r|\\n|\\t)", ""));
     }
 
     @Test
@@ -83,7 +83,7 @@ public class SQLServerDDLTest {
         Assertions.assertEquals(("IF NOT EXISTS (" +
                 "SELECT  *    FROM sys.schemas    WHERE name = N'new')" +
                 "EXEC('CREATE SCHEMA new');" +
-                "CREATE TABLE \"new\".\"Territories\"(\"TerritoryID\" nvarchar NOT NULL , \"TerritoryDescription\" nchar NOT NULL , \"RegionID\" int NOT NULL , PRIMARY KEY (\"TerritoryID\"));ALTER TABLE \"test\".\"Territories\" ADD CONSTRAINT \"FK_Territories_Region\" FOREIGN KEY (\"RegionID\") REFERENCES \"test\".\"Region\"(\"RegionID\") ;").replaceAll("(\\r|\\n|\\t)", ""), ddl.replaceAll("(\\r|\\n|\\t)", ""));
+                "CREATE TABLE \"new\".\"Territories\"(\"TerritoryID\" nvarchar(20) NOT NULL , \"TerritoryDescription\" nchar(50) NOT NULL , \"RegionID\" int NOT NULL , PRIMARY KEY (\"TerritoryID\"));ALTER TABLE \"test\".\"Territories\" ADD CONSTRAINT \"FK_Territories_Region\" FOREIGN KEY (\"RegionID\") REFERENCES \"test\".\"Region\"(\"RegionID\") ;").replaceAll("(\\r|\\n|\\t)", ""), ddl.replaceAll("(\\r|\\n|\\t)", ""));
     }
 
     @Test

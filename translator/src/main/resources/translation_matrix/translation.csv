@@ -46,26 +46,26 @@
 46;;kinetica;;int;;bigquery;;int
 47;;kinetica;;integer;;bigquery;;integer
 48;;kinetica;;float;;bigquery;;float64
-49;;kinetica;;double;;bigquery;;decimal
-50;;kinetica;;double precision;;bigquery;;decimal
+49;;kinetica;;double;;bigquery;;float64
+50;;kinetica;;double precision;;bigquery;;float64
 51;;kinetica;;decimal;;bigquery;;bigdecimal
 52;;kinetica;;date;;bigquery;;date
 53;;kinetica;;datetime;;bigquery;;datetime
 54;;kinetica;;long;;bigquery;;int64
 55;;kinetica;;boolean;;bigquery;;bool
 56;;kinetica;;timestamp;;bigquery;;timestamp
-57;;kinetica;;time;;bigquery;;timestamp
+57;;kinetica;;time;;bigquery;;time
 58;;kinetica;;int16;;postgres;;smallint
 59;;kinetica;;int8;;postgres;;smallint
 60;;kinetica;;long;;postgres;;bigint
-61;;kinetica;;ulong;;postgres;;bigint
+61;;kinetica;;ulong;;postgres;;numeric
 62;;kinetica;;uuid;;postgres;;uuid
 63;;kinetica;;varchar;;postgres;;character varying
 64;;kinetica;;geometry;;postgres;;polygon
 65;;kinetica;;int;;postgres;;integer
 66;;kinetica;;integer;;postgres;;integer
 67;;kinetica;;float;;postgres;;real
-68;;kinetica;;double;;postgres;;decimal
+68;;kinetica;;double;;postgres;;double precision
 69;;kinetica;;decimal;;postgres;;decimal
 70;;kinetica;;string;;postgres;;text
 71;;kinetica;;char256;;postgres;;text
@@ -83,7 +83,7 @@
 83;;kinetica;;boolean;;postgres;;boolean
 84;;kinetica;;datetime;;postgres;;timestamp
 85;;kinetica;;timestamp;;postgres;;timestamp
-86;;kinetica;;time;;postgres;;timestamp
+86;;kinetica;;time;;postgres;;time
 87;;kinetica;;string;;snowflake;;text
 88;;kinetica;;char256;;snowflake;;text
 89;;kinetica;;char128;;snowflake;;text
@@ -131,21 +131,21 @@
 131;;mysql;;polygon;;kinetica;;geometry
 132;;mysql;;tinyint;;kinetica;;int8
 133;;mysql;;bit;;kinetica;;int8
-134;;mysql;;tinyint unsigned;;kinetica;;int8
+134;;mysql;;tinyint unsigned;;kinetica;;int16
 135;;mysql;;smallint;;kinetica;;int16
-136;;mysql;;smallint unsigned;;kinetica;;int16
+136;;mysql;;smallint unsigned;;kinetica;;integer
 137;;mysql;;mediumint;;kinetica;;int
-138;;mysql;;int unsigned;;kinetica;;int
+138;;mysql;;int unsigned;;kinetica;;long
 139;;mysql;;mediumint unsigned;;kinetica;;int
 140;;mysql;;int;;kinetica;;int
 141;;mysql;;integer;;kinetica;;int
 142;;mysql;;bigint;;kinetica;;long
-143;;mysql;;bigint unsigned;;kinetica;;long
+143;;mysql;;bigint unsigned;;kinetica;;UNSIGNED BIGINT
 144;;mysql;;float;;kinetica;;float
 145;;mysql;;float unsigned;;kinetica;;float
 146;;mysql;;double;;kinetica;;double
 147;;mysql;;double precision;;kinetica;;double
-148;;mysql;;decimal;;kinetica;;double
+148;;mysql;;decimal;;kinetica;;decimal
 149;;mysql;;double unsigned;;kinetica;;double
 150;;mysql;;date;;kinetica;;date
 151;;mysql;;datetime;;kinetica;;datetime
@@ -179,13 +179,13 @@
 179;;mysql;;year;;bigquery;;int
 180;;mysql;;integer;;bigquery;;int64
 181;;mysql;;int unsigned;;bigquery;;int64
-182;;mysql;;bigint unsigned;;bigquery;;int64
+182;;mysql;;bigint unsigned;;bigquery;;numeric
 183;;mysql;;bigint;;bigquery;;bigint
 184;;mysql;;float;;bigquery;;float64
 185;;mysql;;float unsigned;;bigquery;;float64
 186;;mysql;;double unsigned;;bigquery;;float64
-187;;mysql;;double;;bigquery;;decimal
-188;;mysql;;double precision;;bigquery;;decimal
+187;;mysql;;double;;bigquery;;float64
+188;;mysql;;double precision;;bigquery;;float64
 189;;mysql;;geometry;;bigquery;;geography
 190;;mysql;;point;;bigquery;;geography
 191;;mysql;;linestring;;bigquery;;geography
@@ -194,27 +194,27 @@
 194;;mysql;;date;;bigquery;;date
 195;;mysql;;datetime;;bigquery;;datetime
 196;;mysql;;timestamp;;bigquery;;timestamp
-197;;mysql;;time;;bigquery;;timestamp
+197;;mysql;;time;;bigquery;;time
 198;;mysql;;json;;bigquery;;json
 200;;mysql;;bit;;postgres;;bit
 201;;mysql;;bool;;postgres;;boolean
 202;;mysql;;boolean;;postgres;;boolean
 203;;mysql;;smallint;;postgres;;smallint
-204;;mysql;;smallint unsigned;;postgres;;smallint
+204;;mysql;;smallint unsigned;;postgres;;integer
 205;;mysql;;tinyint unsigned;;postgres;;smallint
 206;;mysql;;bigint;;postgres;;bigint
-207;;mysql;;bigint unsigned;;postgres;;bigint
+207;;mysql;;bigint unsigned;;postgres;;numeric
 208;;mysql;;mediumint;;postgres;;integer
 209;;mysql;;mediumint unsigned;;postgres;;integer
 210;;mysql;;int;;postgres;;integer
 211;;mysql;;integer;;postgres;;integer
 212;;mysql;;year;;postgres;;integer
-213;;mysql;;int unsigned;;postgres;;integer
+213;;mysql;;int unsigned;;postgres;;bigint
 214;;mysql;;float;;postgres;;real
 215;;mysql;;float unsigned;;postgres;;real
-216;;mysql;;double;;postgres;;decimal
+216;;mysql;;double;;postgres;;double precision
 217;;mysql;;decimal;;postgres;;decimal
-218;;mysql;;double unsigned;;postgres;;decimal
+218;;mysql;;double unsigned;;postgres;;double precision
 219;;mysql;;double precision;;postgres;;double precision
 220;;mysql;;point;;postgres;;point
 221;;mysql;;linestring;;postgres;;lseg
@@ -234,7 +234,7 @@
 238;;mysql;;date;;postgres;;date
 239;;mysql;;datetime;;postgres;;timestamp
 240;;mysql;;timestamp;;postgres;;timestamp
-241;;mysql;;time;;postgres;;timestamp
+241;;mysql;;time;;postgres;;time
 242;;mysql;;json;;postgres;;json
 243;;mysql;;char;;snowflake;;char
 244;;mysql;;varchar;;snowflake;;varchar
@@ -285,7 +285,7 @@
 289;;bigquery;;boolean;;kinetica;;string
 290;;bigquery;;bool;;kinetica;;string
 291;;bigquery;;timestamp;;kinetica;;timestamp
-292;;bigquery;;int64;;kinetica;;int
+292;;bigquery;;int64;;kinetica;;long
 293;;bigquery;;float64;;kinetica;;double
 294;;bigquery;;date;;kinetica;;date
 295;;bigquery;;datetime;;kinetica;;datetime
@@ -298,7 +298,7 @@
 302;;bigquery;;bigdecimal;;mysql;;varchar
 303;;bigquery;;date;;mysql;;date
 304;;bigquery;;datetime;;mysql;;datetime
-305;;bigquery;;float64;;mysql;;float
+305;;bigquery;;float64;;mysql;;double
 306;;bigquery;;numeric;;mysql;;numeric
 307;;bigquery;;bignumeric;;mysql;;numeric
 308;;bigquery;;boolean;;mysql;;bool
@@ -306,7 +306,7 @@
 310;;bigquery;;json;;mysql;;json
 311;;bigquery;;array;;mysql;;json
 312;;bigquery;;timestamp;;mysql;;timestamp
-313;;bigquery;;interval;;mysql;;timestamp
+313;;bigquery;;interval;;mysql;;varchar
 314;;bigquery;;time;;mysql;;time
 315;;bigquery;;integer;;mysql;;integer
 316;;bigquery;;bigint;;mysql;;bigint
@@ -332,7 +332,7 @@
 337;;bigquery;;tinyint;;postgres;;smallint
 338;;bigquery;;byteint;;postgres;;smallint
 339;;bigquery;;decimal;;postgres;;decimal
-340;;bigquery;;float64;;postgres;;numeric
+340;;bigquery;;float64;;postgres;;double precision
 341;;bigquery;;bignumeric;;postgres;;numeric
 342;;bigquery;;timestamp;;postgres;;timestamp
 343;;bigquery;;datetime;;postgres;;timestamp
@@ -374,7 +374,7 @@
 379;;postgres;;bytea;;kinetica;;bytes
 380;;postgres;;bit;;kinetica;;int8
 381;;postgres;;bit varying;;kinetica;;int8
-382;;postgres;;int8;;kinetica;;int8
+382;;postgres;;int8;;kinetica;;long
 383;;postgres;;smallint;;kinetica;;int16
 384;;postgres;;smallserial;;kinetica;;int16
 385;;postgres;;serial;;kinetica;;integer
@@ -386,40 +386,40 @@
 391;;postgres;;bigint;;kinetica;;long
 392;;postgres;;bigserial;;kinetica;;long
 393;;postgres;;real;;kinetica;;float
-394;;postgres;;money;;kinetica;;float
+394;;postgres;;money;;kinetica;;decimal
 396;;postgres;;double precision;;kinetica;;double
-397;;postgres;;numeric;;kinetica;;double
+397;;postgres;;numeric;;kinetica;;decimal
 398;;postgres;;decimal;;kinetica;;decimal
 399;;postgres;;date;;kinetica;;date
 400;;postgres;;time;;kinetica;;time
-401;;postgres;;float8;;kinetica;;float
+401;;postgres;;float8;;kinetica;;double
 402;;postgres;;timestamp;;kinetica;;datetime
 403;;postgres;;bytea;;mysql;;longblob
 404;;postgres;;macaddr8;;mysql;;varchar
-405;;postgres;;money;;mysql;;float
-406;;postgres;;float8;;mysql;;float
+405;;postgres;;money;;mysql;;decimal
+406;;postgres;;float8;;mysql;;double
 407;;postgres;;numeric;;mysql;;numeric
-408;;postgres;;inet;;mysql;;int unsigned
+408;;postgres;;inet;;mysql;;varchar
 409;;postgres;;real;;mysql;;real
 410;;postgres;;smallint;;mysql;;smallint
 411;;postgres;;smallserial;;mysql;;smallint
 412;;postgres;;text;;mysql;;text
-413;;postgres;;varchar;;mysql;;text
+413;;postgres;;varchar;;mysql;;varchar
 414;;postgres;;bpchar;;mysql;;text
 415;;postgres;;txid_snapshot;;mysql;;text
 416;;postgres;;_numeric;;mysql;;text
 417;;postgres;;_interval;;mysql;;text
 418;;postgres;;time;;mysql;;time
 419;;postgres;;timestamp;;mysql;;timestamp
-420;;postgres;;interval;;mysql;;timestamp
+420;;postgres;;interval;;mysql;;varchar
 421;;postgres;;integer;;mysql;;int
 422;;postgres;;serial;;mysql;;int
 423;;postgres;;int2;;mysql;;int
 424;;postgres;;int4;;mysql;;int
-425;;postgres;;int8;;mysql;;int
+425;;postgres;;int8;;mysql;;bigint
 426;;postgres;;character;;mysql;;char
 427;;postgres;;character varying;;mysql;;varchar
-428;;postgres;;cidr;;mysql;;bigint unsigned
+428;;postgres;;cidr;;mysql;;varchar
 429;;postgres;;json;;mysql;;json
 430;;postgres;;date;;mysql;;date
 431;;postgres;;double precision;;mysql;;double precision
@@ -428,12 +428,12 @@
 434;;postgres;;macaddr;;mysql;;varchar
 435;;postgres;;bigint;;mysql;;bigint
 436;;postgres;;bigserial;;mysql;;bigint
-437;;postgres;;box;;mysql;;polygon
-438;;postgres;;circle;;mysql;;polygon
-439;;postgres;;polygon;;mysql;;polygon
-440;;postgres;;path;;mysql;;linestring
-441;;postgres;;line;;mysql;;linestring
-442;;postgres;;lseg;;mysql;;linestring
+437;;postgres;;box;;mysql;;text
+438;;postgres;;circle;;mysql;;text
+439;;postgres;;polygon;;mysql;;text
+440;;postgres;;path;;mysql;;text
+441;;postgres;;line;;mysql;;text
+442;;postgres;;lseg;;mysql;;text
 443;;postgres;;bit;;mysql;;bit
 444;;postgres;;bit varying;;mysql;;bit
 445;;postgres;;xml;;mysql;;longtext
@@ -443,8 +443,8 @@
 449;;postgres;;jsonb;;mysql;;longblob
 450;;postgres;;bigint;;bigquery;;int64
 451;;postgres;;bigserial;;bigquery;;int64
-452;;postgres;;cidr;;bigquery;;int64
-453;;postgres;;inet;;bigquery;;int64
+452;;postgres;;cidr;;bigquery;;string
+453;;postgres;;inet;;bigquery;;string
 454;;postgres;;integer;;bigquery;;int64
 455;;postgres;;smallint;;bigquery;;int64
 456;;postgres;;smallserial;;bigquery;;int64
@@ -474,11 +474,11 @@
 480;;postgres;;xml;;bigquery;;string
 481;;postgres;;date;;bigquery;;date
 482;;postgres;;double precision;;bigquery;;float64
-483;;postgres;;money;;bigquery;;float64
+483;;postgres;;money;;bigquery;;numeric
 484;;postgres;;real;;bigquery;;float64
 485;;postgres;;float8;;bigquery;;float64
 486;;postgres;;json;;bigquery;;json
-487;;postgres;;interval;;bigquery;;timestamp
+487;;postgres;;interval;;bigquery;;interval
 488;;postgres;;timestamp;;bigquery;;timestamp
 489;;postgres;;timestamptz;;bigquery;;timestamp
 490;;postgres;;timetz;;bigquery;;time
@@ -523,13 +523,13 @@
 532;;postgres;;int4;;snowflake;;integer
 533;;postgres;;serial;;snowflake;;integer
 534;;postgres;;year;;snowflake;;integer
-535;;postgres;;box;;snowflake;;geography
-536;;postgres;;circle;;snowflake;;geography
-537;;postgres;;line;;snowflake;;geography
-538;;postgres;;lseg;;snowflake;;geography
-539;;postgres;;path;;snowflake;;geography
-540;;postgres;;point;;snowflake;;geography
-541;;postgres;;polygon;;snowflake;;geography
+535;;postgres;;box;;snowflake;;varchar
+536;;postgres;;circle;;snowflake;;varchar
+537;;postgres;;line;;snowflake;;varchar
+538;;postgres;;lseg;;snowflake;;varchar
+539;;postgres;;path;;snowflake;;varchar
+540;;postgres;;point;;snowflake;;varchar
+541;;postgres;;polygon;;snowflake;;varchar
 542;;postgres;;_text;;snowflake;;array
 543;;postgres;;_bool;;snowflake;;array
 544;;postgres;;_bit;;snowflake;;array
@@ -569,20 +569,20 @@
 578;;postgres;;_txid_snapshot;;snowflake;;array
 579;;snowflake;;number;;kinetica;;numeric
 580;;snowflake;;decimal;;kinetica;;decimal
-581;;snowflake;;double;;kinetica;;decimal
-582;;snowflake;;double precision;;kinetica;;decimal
-583;;snowflake;;real;;kinetica;;decimal
+581;;snowflake;;double;;kinetica;;double
+582;;snowflake;;double precision;;kinetica;;double
+583;;snowflake;;real;;kinetica;;float
 584;;snowflake;;geometry;;kinetica;;geography
 585;;snowflake;;numeric;;kinetica;;numeric
 586;;snowflake;;int;;kinetica;;int
 587;;snowflake;;integer;;kinetica;;int
-588;;snowflake;;bigint;;kinetica;;int
+588;;snowflake;;bigint;;kinetica;;long
 589;;snowflake;;smallint;;kinetica;;int
 590;;snowflake;;tinyint;;kinetica;;int
 591;;snowflake;;byteint;;kinetica;;int
-592;;snowflake;;float;;kinetica;;float
+592;;snowflake;;float;;kinetica;;double
 593;;snowflake;;float4;;kinetica;;float
-594;;snowflake;;float8;;kinetica;;float
+594;;snowflake;;float8;;kinetica;;double
 595;;snowflake;;varchar;;kinetica;;string
 596;;snowflake;;char;;kinetica;;string
 597;;snowflake;;character;;kinetica;;string
@@ -607,9 +607,9 @@
 617;;snowflake;;smallint;;mysql;;smallint
 618;;snowflake;;tinyint;;mysql;;tinyint
 619;;snowflake;;byteint;;mysql;;tinyint
-620;;snowflake;;float;;mysql;;float
+620;;snowflake;;float;;mysql;;double
 621;;snowflake;;float4;;mysql;;float
-622;;snowflake;;float8;;mysql;;float
+622;;snowflake;;float8;;mysql;;double
 623;;snowflake;;double;;mysql;;double
 624;;snowflake;;double precision;;mysql;;double precision
 625;;snowflake;;real;;mysql;;real
@@ -632,9 +632,9 @@
 642;;snowflake;;array;;mysql;;json
 643;;snowflake;;number;;bigquery;;bignumeric
 644;;snowflake;;decimal;;bigquery;;decimal
-645;;snowflake;;double;;bigquery;;decimal
-646;;snowflake;;double precision;;bigquery;;decimal
-647;;snowflake;;real;;bigquery;;decimal
+645;;snowflake;;double;;bigquery;;float64
+646;;snowflake;;double precision;;bigquery;;float64
+647;;snowflake;;real;;bigquery;;float64
 648;;snowflake;;numeric;;bigquery;;numeric
 649;;snowflake;;int;;bigquery;;int
 650;;snowflake;;integer;;bigquery;;integer
@@ -672,9 +672,9 @@
 683;;snowflake;;smallint;;postgres;;smallint
 684;;snowflake;;tinyint;;postgres;;smallint
 685;;snowflake;;byteint;;postgres;;smallint
-686;;snowflake;;float;;postgres;;real
+686;;snowflake;;float;;postgres;;double precision
 687;;snowflake;;float4;;postgres;;real
-688;;snowflake;;float8;;postgres;;real
+688;;snowflake;;float8;;postgres;;double precision
 689;;snowflake;;real;;postgres;;real
 690;;snowflake;;double precision;;postgres;;double precision
 691;;snowflake;;double;;postgres;;double precision
@@ -731,11 +731,11 @@
 742;;sqlserver;;geography;;snowflake;;geography
 743;;sqlserver;;xml;;snowflake;;variant
 744;;sqlserver;;int identity;;snowflake;;int
-745;;mysql;;tinyint unsigned;;mysql;;tinyint
-746;;mysql;;smallint unsigned;;mysql;;smallint
-747;;mysql;;int unsigned;;mysql;;int
-748;;mysql;;mediumint unsigned;;mysql;;mediumint
-749;;mysql;;bigint unsigned;;mysql;;bigint
+745;;mysql;;tinyint unsigned;;mysql;;tinyint unsigned
+746;;mysql;;smallint unsigned;;mysql;;smallint unsigned
+747;;mysql;;int unsigned;;mysql;;int unsigned
+748;;mysql;;mediumint unsigned;;mysql;;mediumint unsigned
+749;;mysql;;bigint unsigned;;mysql;;bigint unsigned
 750;;mysql;;float unsigned;;mysql;;float
 751;;mysql;;double unsigned;;mysql;;double
 752;;postgres;;year;;postgres;;integer
@@ -787,7 +787,7 @@
 798;;db2;;numeric;;sqlserver;;decimal
 799;;db2;;decfloat;;sqlserver;;float
 800;;db2;;real;;sqlserver;;real
-801;;db2;;double;;sqlserver;;numeric
+801;;db2;;double;;sqlserver;;float
 802;;db2;;date;;sqlserver;;date
 803;;db2;;time;;sqlserver;;time
 804;;db2;;timestamp;;sqlserver;;datetime
@@ -815,7 +815,7 @@
 826;;oracle;;float;;db2;;decfloat
 827;;oracle;;binary_float;;db2;;decfloat
 828;;oracle;;binary_double;;db2;;double
-829;;oracle;;long;;db2;;bigint
+829;;oracle;;long;;db2;;clob
 830;;oracle;;char;;db2;;character
 831;;oracle;;varchar2;;db2;;varchar
 832;;oracle;;nchar;;db2;;character
@@ -823,14 +823,14 @@
 834;;oracle;;clob;;db2;;clob
 835;;oracle;;nclob;;db2;;dbclob
 836;;oracle;;xmltype;;db2;;xml
-837;;oracle;;date;;db2;;date
+837;;oracle;;date;;db2;;timestamp
 838;;oracle;;timestamp;;db2;;timestamp
 839;;oracle;;rowid;;db2;;varchar
 840;;oracle;;blob;;db2;;blob
 841;;oracle;;bfile;;db2;;dbclob
 842;;oracle;;long raw;;db2;;varchar
-843;;oracle;;interval year to month;;db2;;timestamp
-844;;oracle;;interval day to second;;db2;;timestamp
+843;;oracle;;interval year to month;;db2;;varchar
+844;;oracle;;interval day to second;;db2;;varchar
 845;;postgres;;smallint;;sqlserver;;smallint
 846;;postgres;;integer;;sqlserver;;int
 847;;postgres;;bigint;;sqlserver;;bigint
@@ -869,7 +869,7 @@
 901;;postgres;;date;;oracle;;date
 902;;postgres;;time;;oracle;;date
 903;;postgres;;timestamp;;oracle;;timestamp
-904;;postgres;;interval;;oracle;;interval day to second
+904;;postgres;;interval;;oracle;;varchar2
 915;;postgres;;uuid;;oracle;;raw
 916;;postgres;;xml;;oracle;;xmltype
 917;;postgres;;json;;oracle;;clob
@@ -964,7 +964,7 @@
 1039;;db2;;time;;postgres;;time
 1040;;db2;;timestamp;;postgres;;timestamp
 1041;;db2;;xml;;postgres;;xml
-1043;;mysql;;tinyint;;sqlserver;;tinyint
+1043;;mysql;;tinyint;;sqlserver;;smallint
 1044;;mysql;;smallint;;sqlserver;;smallint
 1045;;mysql;;mediumint;;sqlserver;;int
 1046;;mysql;;int;;sqlserver;;int
@@ -1027,7 +1027,7 @@
 1103;;mysql;;blob;;db2;;blob
 1104;;mysql;;mediumblob;;db2;;blob
 1105;;sqlserver;;bit;;mysql;;bit
-1106;;sqlserver;;tinyint;;mysql;;tinyint
+1106;;sqlserver;;tinyint;;mysql;;smallint
 1107;;sqlserver;;smallint;;mysql;;smallint
 1108;;sqlserver;;int;;mysql;;int
 1109;;sqlserver;;bigint;;mysql;;bigint
@@ -1052,7 +1052,7 @@
 1128;;oracle;;char;;mysql;;char
 1129;;oracle;;varchar2;;mysql;;varchar
 1130;;oracle;;number;;mysql;;decimal
-1131;;oracle;;date;;mysql;;date
+1131;;oracle;;date;;mysql;;datetime
 1132;;oracle;;timestamp;;mysql;;datetime
 1133;;oracle;;interval year to month;;mysql;;varchar
 1134;;oracle;;interval day to second;;mysql;;varchar
@@ -1072,7 +1072,7 @@
 1148;;db2;;integer;;mysql;;int
 1149;;db2;;bigint;;mysql;;bigint
 1150;;db2;;decimal;;mysql;;decimal
-1151;;db2;;float;;mysql;;float
+1151;;db2;;float;;mysql;;double
 1152;;db2;;real;;mysql;;real
 1153;;db2;;double precision;;mysql;;double
 1154;;db2;;char;;mysql;;char
@@ -1130,7 +1130,7 @@
 1211;;oracle;;float;;bigquery;;float64
 1212;;oracle;;binary_float;;bigquery;;float64
 1213;;oracle;;binary_double;;bigquery;;float64
-1214;;oracle;;date;;bigquery;;date
+1214;;oracle;;date;;bigquery;;datetime
 1215;;oracle;;timestamp;;bigquery;;timestamp
 1216;;oracle;;timestamp with time zone;;bigquery;;timestamp
 1217;;oracle;;timestamp with local time zone;;bigquery;;timestamp
@@ -1190,7 +1190,7 @@
 1283;;bigquery;;bytes;;spanner;;bytes
 1284;;bigquery;;date;;spanner;;date
 1285;;bigquery;;datetime;;spanner;;timestamp
-1286;;bigquery;;time;;spanner;;timestamp
+1286;;bigquery;;time;;spanner;;string
 1287;;spanner;;bool;;bigquery;;bool
 1288;;spanner;;int64;;bigquery;;int64
 1289;;spanner;;float64;;bigquery;;float64
@@ -1201,7 +1201,7 @@
 1295;;spanner;;timestamp;;bigquery;;datetime
 1297;;spanner;;string;;sqlserver;;varchar
 1298;;spanner;;bytes;;sqlserver;;varbinary
-1299;;spanner;;int64;;sqlserver;;int
+1299;;spanner;;int64;;sqlserver;;bigint
 1300;;spanner;;float64;;sqlserver;;float
 1301;;spanner;;numeric;;sqlserver;;numeric
 1303;;spanner;;bool;;sqlserver;;bit
@@ -1231,7 +1231,7 @@
 1334;;sqlserver;;smalldatetime;;spanner;;timestamp
 1335;;sqlserver;;datetime2;;spanner;;timestamp
 1336;;sqlserver;;date;;spanner;;timestamp
-1337;;sqlserver;;time;;spanner;;timestamp
+1337;;sqlserver;;time;;spanner;;string
 1340;;oracle;;number;;spanner;;numeric
 1341;;oracle;;float;;spanner;;float64
 1342;;oracle;;binary_float;;spanner;;float64
@@ -1240,8 +1240,8 @@
 1345;;oracle;;timestamp;;spanner;;timestamp
 1346;;oracle;;timestamp with time zone;;spanner;;timestamp
 1347;;oracle;;timestamp with local time zone;;spanner;;timestamp
-1348;;oracle;;interval year to month;;spanner;;timestamp
-1349;;oracle;;interval day to second;;spanner;;timestamp
+1348;;oracle;;interval year to month;;spanner;;string
+1349;;oracle;;interval day to second;;spanner;;string
 1350;;oracle;;char;;spanner;;string
 1351;;oracle;;nchar;;spanner;;string
 1352;;oracle;;varchar2;;spanner;;string
@@ -1269,7 +1269,7 @@
 1388;;db2;;numeric;;spanner;;numeric
 1389;;db2;;real;;spanner;;float64
 1390;;db2;;smallint;;spanner;;int64
-1391;;db2;;time;;spanner;;timestamp
+1391;;db2;;time;;spanner;;string
 1392;;db2;;timestamp;;spanner;;timestamp
 1393;;db2;;varchar;;spanner;;string
 1394;;db2;;varbinary;;spanner;;bytes
@@ -1284,9 +1284,9 @@
 1406;;spanner;;timestamp;;db2;;timestamp
 1407;;snowflake;;number;;spanner;;numeric
 1408;;snowflake;;decimal;;spanner;;numeric
-1409;;snowflake;;double;;spanner;;numeric
-1410;;snowflake;;double precision;;spanner;;numeric
-1411;;snowflake;;real;;spanner;;numeric
+1409;;snowflake;;double;;spanner;;float64
+1410;;snowflake;;double precision;;spanner;;float64
+1411;;snowflake;;real;;spanner;;float64
 1412;;snowflake;;numeric;;spanner;;numeric
 1413;;snowflake;;int;;spanner;;int64
 1414;;snowflake;;integer;;spanner;;int64
@@ -1306,7 +1306,7 @@
 1429;;snowflake;;boolean;;spanner;;bool
 1430;;snowflake;;date;;spanner;;timestamp
 1431;;snowflake;;datetime;;spanner;;timestamp
-1432;;snowflake;;time;;spanner;;timestamp
+1432;;snowflake;;time;;spanner;;string
 1433;;snowflake;;timestamp;;spanner;;timestamp
 1434;;snowflake;;timestampltz;;spanner;;timestamp
 1435;;snowflake;;timestampntz;;spanner;;timestamp
@@ -1315,8 +1315,8 @@
 1438;;snowflake;;variant;;spanner;;json
 1441;;postgres;;bigint;;spanner;;int64
 1442;;postgres;;bigserial;;spanner;;int64
-1443;;postgres;;cidr;;spanner;;int64
-1444;;postgres;;inet;;spanner;;int64
+1443;;postgres;;cidr;;spanner;;string
+1444;;postgres;;inet;;spanner;;string
 1445;;postgres;;integer;;spanner;;int64
 1446;;postgres;;smallint;;spanner;;int64
 1447;;postgres;;smallserial;;spanner;;int64
@@ -1346,25 +1346,25 @@
 1471;;postgres;;xml;;spanner;;string
 1472;;postgres;;date;;spanner;;timestamp
 1473;;postgres;;double precision;;spanner;;float64
-1474;;postgres;;money;;spanner;;float64
+1474;;postgres;;money;;spanner;;numeric
 1475;;postgres;;real;;spanner;;float64
 1476;;postgres;;float8;;spanner;;float64
 1477;;postgres;;json;;spanner;;json
-1478;;postgres;;interval;;spanner;;timestamp
+1478;;postgres;;interval;;spanner;;string
 1479;;postgres;;timestamp;;spanner;;timestamp
 1480;;postgres;;timestamptz;;spanner;;timestamp
-1481;;postgres;;timetz;;spanner;;timestamp
-1482;;postgres;;time;;spanner;;timestamp
+1481;;postgres;;timetz;;spanner;;string
+1482;;postgres;;time;;spanner;;string
 1483;;postgres;;numeric;;spanner;;numeric
 1487;;spanner;;string;;kinetica;;string
 1488;;spanner;;bool;;kinetica;;string
-1491;;spanner;;int64;;kinetica;;int
+1491;;spanner;;int64;;kinetica;;long
 1492;;spanner;;float64;;kinetica;;double
 1494;;spanner;;timestamp;;kinetica;;datetime
 1496;;spanner;;numeric;;kinetica;;decimal
 1498;;spanner;;bytes;;kinetica;;bytes
 1499;;spanner;;string;;mysql;;text
-1504;;spanner;;float64;;mysql;;float
+1504;;spanner;;float64;;mysql;;double
 1505;;spanner;;numeric;;mysql;;numeric
 1507;;spanner;;bool;;mysql;;bool
 1509;;spanner;;json;;mysql;;json
@@ -1374,12 +1374,12 @@
 1518;;spanner;;bytes;;mysql;;blob
 1522;;spanner;;string;;postgres;;character varying
 1523;;spanner;;int64;;postgres;;bigint
-1526;;spanner;;timestamp;;postgres;;date
+1526;;spanner;;timestamp;;postgres;;timestamp with time zone
 1527;;spanner;;bool;;postgres;;boolean
 1530;;spanner;;bytes;;postgres;;bytea
 1531;;spanner;;numeric;;postgres;;numeric
 1533;;spanner;;json;;postgres;;json
-1539;;spanner;;float64;;postgres;;numeric
+1539;;spanner;;float64;;postgres;;double precision
 1543;;spanner;;string;;snowflake;;string
 1544;;spanner;;timestamp;;snowflake;;timestamp
 1545;;spanner;;int64;;snowflake;;integer
@@ -1415,18 +1415,18 @@
 1580;;mysql;;year;;spanner;;int64
 1581;;mysql;;integer;;spanner;;int64
 1582;;mysql;;int unsigned;;spanner;;int64
-1583;;mysql;;bigint unsigned;;spanner;;int64
+1583;;mysql;;bigint unsigned;;spanner;;numeric
 1584;;mysql;;bigint;;spanner;;int64
 1585;;mysql;;float;;spanner;;float64
 1586;;mysql;;float unsigned;;spanner;;float64
 1587;;mysql;;double unsigned;;spanner;;float64
-1588;;mysql;;double;;spanner;;numeric
-1589;;mysql;;double precision;;spanner;;numeric
+1588;;mysql;;double;;spanner;;float64
+1589;;mysql;;double precision;;spanner;;float64
 1594;;mysql;;decimal;;spanner;;numeric
 1595;;mysql;;date;;spanner;;timestamp
 1596;;mysql;;datetime;;spanner;;timestamp
 1597;;mysql;;timestamp;;spanner;;timestamp
-1598;;mysql;;time;;spanner;;timestamp
+1598;;mysql;;time;;spanner;;string
 1599;;mysql;;json;;spanner;;json
 1601;;kinetica;;string;;spanner;;string
 1602;;kinetica;;char256;;spanner;;string
@@ -1448,21 +1448,21 @@
 1618;;kinetica;;int;;spanner;;int64
 1619;;kinetica;;integer;;spanner;;int64
 1620;;kinetica;;float;;spanner;;float64
-1621;;kinetica;;double;;spanner;;numeric
-1622;;kinetica;;double precision;;spanner;;numeric
+1621;;kinetica;;double;;spanner;;float64
+1622;;kinetica;;double precision;;spanner;;float64
 1623;;kinetica;;decimal;;spanner;;numeric
 1624;;kinetica;;date;;spanner;;timestamp
 1625;;kinetica;;datetime;;spanner;;timestamp
 1626;;kinetica;;long;;spanner;;int64
 1627;;kinetica;;boolean;;spanner;;bool
 1628;;kinetica;;timestamp;;spanner;;timestamp
-1629;;kinetica;;time;;spanner;;timestamp
+1629;;kinetica;;time;;spanner;;string
 1630;;snowflake;;boolean;;oracle;;number
 1631;;snowflake;;integer;;oracle;;number
 1632;;snowflake;;smallint;;oracle;;number
 1633;;snowflake;;bigint;;oracle;;number
-1634;;snowflake;;float;;oracle;;number
-1635;;snowflake;;double precision;;oracle;;number
+1634;;snowflake;;float;;oracle;;binary_double
+1635;;snowflake;;double precision;;oracle;;binary_double
 1636;;snowflake;;decimal;;oracle;;number
 1637;;snowflake;;numeric;;oracle;;number
 1638;;snowflake;;date;;oracle;;date
@@ -1473,7 +1473,7 @@
 1643;;snowflake;;timestamp_tz;;oracle;;timestamp with time zone
 1647;;oracle;;number;;snowflake;;number
 1650;;oracle;;float;;snowflake;;float
-1653;;oracle;;date;;snowflake;;date
+1653;;oracle;;date;;snowflake;;timestamp_ntz
 1654;;oracle;;timestamp;;snowflake;;timestamp_ntz
 1655;;oracle;;timestamp with time zone;;snowflake;;timestamp_tz
 1656;;oracle;;interval year to month;;snowflake;;interval
@@ -1496,7 +1496,7 @@
 1674;;snowflake;;binary;;db2;;blob
 1675;;snowflake;;variant;;db2;;clob
 1676;;snowflake;;number;;db2;;decimal
-1677;;snowflake;;float;;db2;;real
+1677;;snowflake;;float;;db2;;double
 1678;;snowflake;;double;;db2;;double precision
 1679;;db2;;smallint;;snowflake;;boolean
 1680;;db2;;int;;snowflake;;int
@@ -1515,7 +1515,7 @@
 1693;;snowflake;;float;;sqlserver;;float
 1694;;snowflake;;double precision;;sqlserver;;float
 1695;;snowflake;;real;;sqlserver;;real
-1696;;snowflake;;tinyint;;sqlserver;;tinyint
+1696;;snowflake;;tinyint;;sqlserver;;smallint
 1697;;snowflake;;smallint;;sqlserver;;smallint
 1699;;snowflake;;integer;;sqlserver;;int
 1700;;snowflake;;bigint;;sqlserver;;bigint
@@ -1616,11 +1616,11 @@
 1795;;kinetica;;varchar;;db2;;varchar
 1796;;kinetica;;datetime;;db2;;timestamp
 1797;;kinetica;;date;;db2;;timestamp
-1798;;oracle;;number;;kinetica;;int
-1799;;oracle;;float;;kinetica;;float
+1798;;oracle;;number;;kinetica;;decimal
+1799;;oracle;;float;;kinetica;;double
 1800;;oracle;;binary_float;;kinetica;;float
 1801;;oracle;;binary_double;;kinetica;;double
-1802;;oracle;;long;;kinetica;;long
+1802;;oracle;;long;;kinetica;;string
 1803;;oracle;;urowid;;kinetica;;string
 1804;;oracle;;char;;kinetica;;char
 1805;;oracle;;varchar2;;kinetica;;varchar
@@ -1629,10 +1629,10 @@
 1808;;oracle;;clob;;kinetica;;string
 1809;;oracle;;nclob;;kinetica;;string
 1810;;oracle;;xmltype;;kinetica;;string
-1811;;oracle;;date;;kinetica;;date
+1811;;oracle;;date;;kinetica;;datetime
 1812;;oracle;;timestamp;;kinetica;;datetime
-1813;;oracle;;interval year to month;;kinetica;;datetime
-1814;;oracle;;interval day to second;;kinetica;;datetime
+1813;;oracle;;interval year to month;;kinetica;;string
+1814;;oracle;;interval day to second;;kinetica;;string
 1815;;oracle;;rowid;;kinetica;;string
 1816;;oracle;;blob;;kinetica;;blob
 1817;;oracle;;bfile;;kinetica;;binary
@@ -1646,17 +1646,17 @@
 1825;;db2;;binary;;kinetica;;binary
 1826;;db2;;varbinary;;kinetica;;varbinary
 1827;;db2;;blob;;kinetica;;blob
-1828;;db2;;smallint;;kinetica;;int8
+1828;;db2;;smallint;;kinetica;;int16
 1829;;db2;;integer;;kinetica;;int
-1830;;db2;;int;;kinetica;;int8
+1830;;db2;;int;;kinetica;;integer
 1831;;db2;;bigint;;kinetica;;long
 1832;;db2;;decimal;;kinetica;;decimal
 1833;;db2;;numeric;;kinetica;;decimal
-1834;;db2;;decfloat;;kinetica;;float
+1834;;db2;;decfloat;;kinetica;;double
 1835;;db2;;real;;kinetica;;float
 1836;;db2;;double;;kinetica;;double
 1837;;db2;;date;;kinetica;;date
-1838;;db2;;time;;kinetica;;datetime
+1838;;db2;;time;;kinetica;;time
 1839;;db2;;timestamp;;kinetica;;timestamp
 1840;;sqlserver;;bigint;;kinetica;;long
 1841;;sqlserver;;bit;;kinetica;;boolean
@@ -1664,10 +1664,10 @@
 1843;;sqlserver;;int;;kinetica;;int
 1844;;sqlserver;;money;;kinetica;;decimal
 1845;;sqlserver;;numeric;;kinetica;;decimal
-1846;;sqlserver;;smallint;;kinetica;;int8
+1846;;sqlserver;;smallint;;kinetica;;int16
 1847;;sqlserver;;smallmoney;;kinetica;;decimal
-1848;;sqlserver;;tinyint;;kinetica;;tinyint
-1849;;sqlserver;;float;;kinetica;;float
+1848;;sqlserver;;tinyint;;kinetica;;int16
+1849;;sqlserver;;float;;kinetica;;double
 1850;;sqlserver;;real;;kinetica;;float
 1851;;sqlserver;;date;;kinetica;;date
 1852;;sqlserver;;datetime2;;kinetica;;datetime
@@ -1687,9 +1687,9 @@
 1866;;sqlserver;;cursor;;kinetica;;varchar
 1867;;sqlserver;;hierarchyid;;kinetica;;varbinary
 1868;;sqlserver;;sql_variant;;kinetica;;varchar
-1869;;mysql;;bigint unsigned;;db2;;bigint
+1869;;mysql;;bigint unsigned;;db2;;decimal
 1870;;mysql;;bigint unsigned;;oracle;;number
-1871;;mysql;;bigint unsigned;;sqlserver;;bigint
+1871;;mysql;;bigint unsigned;;sqlserver;;decimal
 1872;;mysql;;bit;;db2;;smallint
 1873;;mysql;;blob;;oracle;;blob
 1874;;mysql;;blob;;sqlserver;;varbinary
@@ -1721,9 +1721,9 @@
 1900;;mysql;;geometry;;oracle;;varchar2
 1901;;mysql;;geometry;;postgres;;text
 1902;;mysql;;geometry;;sqlserver;;geography
-1903;;mysql;;int unsigned;;db2;;int
+1903;;mysql;;int unsigned;;db2;;bigint
 1904;;mysql;;int unsigned;;oracle;;number
-1905;;mysql;;int unsigned;;sqlserver;;int
+1905;;mysql;;int unsigned;;sqlserver;;bigint
 1906;;mysql;;integer;;db2;;integer
 1907;;mysql;;integer;;oracle;;number
 1908;;mysql;;integer;;sqlserver;;int
@@ -1758,9 +1758,9 @@
 1937;;mysql;;set;;postgres;;text
 1938;;mysql;;set;;spanner;;string
 1939;;mysql;;set;;sqlserver;;text
-1940;;mysql;;smallint unsigned;;db2;;smallint
+1940;;mysql;;smallint unsigned;;db2;;integer
 1941;;mysql;;smallint unsigned;;oracle;;number
-1942;;mysql;;smallint unsigned;;sqlserver;;smallint
+1942;;mysql;;smallint unsigned;;sqlserver;;int
 1943;;mysql;;text;;oracle;;varchar2
 1944;;mysql;;text;;sqlserver;;text
 1945;;mysql;;tinyblob;;oracle;;blob
@@ -1778,14 +1778,14 @@
 1957;;postgres;;bit varying;;snowflake;;binary
 1958;;postgres;;bit varying;;sqlserver;;varbinary
 1959;;postgres;;bit;;db2;;blob
-1960;;postgres;;bit;;oracle;;raw
+1960;;postgres;;bit;;oracle;;varchar2
 1961;;postgres;;bit;;sqlserver;;bit
 1962;;postgres;;bool;;db2;;smallint
 1963;;postgres;;bool;;oracle;;number
 1964;;postgres;;bool;;sqlserver;;bit
 1965;;postgres;;boolean;;snowflake;;boolean
-1966;;postgres;;box;;bigquery;;geography
-1967;;postgres;;box;;kinetica;;geometry
+1966;;postgres;;box;;bigquery;;string
+1967;;postgres;;box;;kinetica;;string
 1968;;postgres;;bpchar;;db2;;varchar
 1969;;postgres;;bpchar;;oracle;;varchar2
 1970;;postgres;;bpchar;;sqlserver;;varchar
@@ -1803,8 +1803,8 @@
 1982;;postgres;;cidr;;db2;;varchar
 1983;;postgres;;cidr;;oracle;;varchar2
 1984;;postgres;;cidr;;sqlserver;;text
-1985;;postgres;;circle;;bigquery;;geography
-1986;;postgres;;circle;;kinetica;;geometry
+1985;;postgres;;circle;;bigquery;;string
+1986;;postgres;;circle;;kinetica;;string
 1987;;postgres;;decimal;;bigquery;;bigdecimal
 1988;;postgres;;decimal;;mysql;;decimal
 1989;;postgres;;decimal;;snowflake;;decimal
@@ -1813,7 +1813,7 @@
 1992;;postgres;;float4;;db2;;real
 1993;;postgres;;float4;;kinetica;;float
 1994;;postgres;;float4;;mysql;;float
-1995;;postgres;;float4;;oracle;;number
+1995;;postgres;;float4;;oracle;;binary_float
 1996;;postgres;;float4;;spanner;;float64
 1997;;postgres;;float4;;sqlserver;;float
 1998;;postgres;;float8;;db2;;float
@@ -1829,9 +1829,9 @@
 2008;;postgres;;int4;;db2;;int
 2009;;postgres;;int4;;oracle;;number
 2010;;postgres;;int4;;sqlserver;;int
-2011;;postgres;;int8;;db2;;int
+2011;;postgres;;int8;;db2;;bigint
 2012;;postgres;;int8;;oracle;;number
-2013;;postgres;;int8;;sqlserver;;int
+2013;;postgres;;int8;;sqlserver;;bigint
 2014;;postgres;;int;;bigquery;;int
 2015;;postgres;;int;;db2;;int
 2016;;postgres;;int;;mysql;;int
@@ -1840,32 +1840,32 @@
 2019;;postgres;;int;;spanner;;int64
 2020;;postgres;;int;;sqlserver;;int
 2021;;postgres;;integer;;snowflake;;integer
-2022;;postgres;;interval;;db2;;timestamp
-2023;;postgres;;interval;;sqlserver;;datetime2
+2022;;postgres;;interval;;db2;;varchar
+2023;;postgres;;interval;;sqlserver;;varchar
 2024;;postgres;;json;;sqlserver;;text
 2025;;postgres;;jsonb;;sqlserver;;text
-2026;;postgres;;line;;bigquery;;geography
-2027;;postgres;;line;;kinetica;;geometry
-2028;;postgres;;lseg;;bigquery;;geography
-2029;;postgres;;lseg;;kinetica;;geometry
+2026;;postgres;;line;;bigquery;;string
+2027;;postgres;;line;;kinetica;;string
+2028;;postgres;;lseg;;bigquery;;string
+2029;;postgres;;lseg;;kinetica;;string
 2030;;postgres;;macaddr8;;db2;;varchar
 2031;;postgres;;macaddr8;;oracle;;varchar2
 2032;;postgres;;macaddr8;;sqlserver;;text
 2033;;postgres;;macaddr;;db2;;varchar
 2034;;postgres;;macaddr;;oracle;;varchar2
 2035;;postgres;;macaddr;;sqlserver;;text
-2036;;postgres;;money;;db2;;float
+2036;;postgres;;money;;db2;;decimal
 2037;;postgres;;money;;oracle;;number
-2038;;postgres;;money;;sqlserver;;float
+2038;;postgres;;money;;sqlserver;;decimal
 2039;;postgres;;mpaa_rating;;db2;;varchar
 2040;;postgres;;mpaa_rating;;mysql;;text
 2041;;postgres;;mpaa_rating;;oracle;;varchar2
 2042;;postgres;;mpaa_rating;;sqlserver;;text
-2043;;postgres;;path;;bigquery;;geography
-2044;;postgres;;path;;kinetica;;geometry
-2045;;postgres;;point;;bigquery;;geography
-2046;;postgres;;polygon;;bigquery;;geography
-2047;;postgres;;polygon;;kinetica;;geometry
+2043;;postgres;;path;;bigquery;;string
+2044;;postgres;;path;;kinetica;;string
+2045;;postgres;;point;;bigquery;;string
+2046;;postgres;;polygon;;bigquery;;string
+2047;;postgres;;polygon;;kinetica;;string
 2048;;postgres;;smallint;;snowflake;;smallint
 2049;;postgres;;timestamptz;;db2;;timestamp
 2050;;postgres;;timestamptz;;kinetica;;timestamp
@@ -1997,13 +1997,13 @@
 2178;;oracle;;blob;;sqlserver;;varbinary
 2179;;oracle;;char;;sqlserver;;char
 2180;;oracle;;clob;;sqlserver;;varchar
-2181;;oracle;;date;;sqlserver;;date
-2182;;oracle;;float;;mysql;;float
-2183;;oracle;;float;;postgres;;numeric
+2181;;oracle;;date;;sqlserver;;datetime2
+2182;;oracle;;float;;mysql;;double
+2183;;oracle;;float;;postgres;;double precision
 2184;;oracle;;float;;sqlserver;;float
-2185;;oracle;;interval day to second;;snowflake;;datetime
-2186;;oracle;;interval day to second;;sqlserver;;datetime
-2187;;oracle;;interval year to month;;sqlserver;;datetime
+2185;;oracle;;interval day to second;;snowflake;;varchar
+2186;;oracle;;interval day to second;;sqlserver;;varchar
+2187;;oracle;;interval year to month;;sqlserver;;varchar
 2188;;oracle;;json;;bigquery;;json
 2189;;oracle;;json;;db2;;clob
 2190;;oracle;;json;;kinetica;;string
@@ -2013,7 +2013,7 @@
 2194;;oracle;;long raw;;bigquery;;bytes
 2195;;oracle;;long raw;;spanner;;bytes
 2196;;oracle;;long raw;;sqlserver;;varbinary
-2197;;oracle;;long;;sqlserver;;numeric
+2197;;oracle;;long;;sqlserver;;varchar
 2198;;oracle;;nchar;;mysql;;text
 2199;;oracle;;nchar;;sqlserver;;nchar
 2200;;oracle;;nclob;;sqlserver;;nvarchar
@@ -2094,11 +2094,11 @@
 2276;;bigquery;;integer;;oracle;;number
 2277;;bigquery;;integer;;snowflake;;integer
 2278;;bigquery;;integer;;spanner;;int64
-2279;;bigquery;;interval;;db2;;timestamp
-2280;;bigquery;;interval;;kinetica;;datetime
-2281;;bigquery;;interval;;snowflake;;timestamp
-2282;;bigquery;;interval;;spanner;;timestamp
-2283;;bigquery;;interval;;sqlserver;;datetime
+2279;;bigquery;;interval;;db2;;varchar
+2280;;bigquery;;interval;;kinetica;;string
+2281;;bigquery;;interval;;snowflake;;varchar
+2282;;bigquery;;interval;;spanner;;string
+2283;;bigquery;;interval;;sqlserver;;varchar
 2284;;bigquery;;json;;db2;;clob
 2285;;bigquery;;json;;kinetica;;string
 2286;;bigquery;;json;;oracle;;clob
@@ -2123,7 +2123,7 @@
 2306;;bigquery;;tinyint;;oracle;;number
 2307;;bigquery;;tinyint;;snowflake;;tinyint
 2308;;bigquery;;tinyint;;spanner;;int64
-2309;;bigquery;;tinyint;;sqlserver;;tinyint
+2309;;bigquery;;tinyint;;sqlserver;;smallint
 2310;;spanner;;array;;bigquery;;string
 2311;;spanner;;array;;db2;;varchar
 2312;;spanner;;array;;kinetica;;varchar
@@ -2173,19 +2173,19 @@
 2357;;db2;;dbclob;;spanner;;string
 2358;;db2;;dbclob;;sqlserver;;text
 2359;;db2;;decfloat;;bigquery;;float64
-2360;;db2;;decfloat;;mysql;;float
-2361;;db2;;decfloat;;postgres;;real
+2360;;db2;;decfloat;;mysql;;double
+2361;;db2;;decfloat;;postgres;;double precision
 2362;;db2;;decfloat;;snowflake;;float
 2363;;db2;;decfloat;;spanner;;float64
-2364;;db2;;double precision;;bigquery;;decimal
+2364;;db2;;double precision;;bigquery;;float64
 2365;;db2;;double precision;;kinetica;;double
 2366;;db2;;double precision;;oracle;;float
 2367;;db2;;double precision;;postgres;;double precision
-2368;;db2;;double precision;;spanner;;numeric
+2368;;db2;;double precision;;spanner;;float64
 2369;;db2;;double precision;;sqlserver;;float
 2370;;db2;;double;;mysql;;double
 2371;;db2;;double;;snowflake;;double
-2372;;db2;;float;;kinetica;;float
+2372;;db2;;float;;kinetica;;double
 2373;;db2;;float;;oracle;;float
 2374;;db2;;float;;snowflake;;float
 2375;;db2;;float;;sqlserver;;float
@@ -2214,12 +2214,12 @@
 2398;;db2;;xml;;kinetica;;string
 2399;;db2;;xml;;snowflake;;text
 2400;;db2;;xml;;spanner;;string
-2401;;kinetica;;double precision;;db2;;decimal
-2402;;kinetica;;double precision;;mysql;;decimal
-2403;;kinetica;;double precision;;oracle;;number
-2404;;kinetica;;double precision;;postgres;;decimal
-2405;;kinetica;;double precision;;snowflake;;numeric
-2406;;kinetica;;double precision;;sqlserver;;numeric
+2401;;kinetica;;double precision;;db2;;double
+2402;;kinetica;;double precision;;mysql;;double
+2403;;kinetica;;double precision;;oracle;;binary_double
+2404;;kinetica;;double precision;;postgres;;double precision
+2405;;kinetica;;double precision;;snowflake;;float
+2406;;kinetica;;double precision;;sqlserver;;float
 2407;;kinetica;;geometry;;mysql;;polygon
 2408;;kinetica;;geometry;;snowflake;;geography
 2409;;kinetica;;ulong;;bigquery;;numeric
@@ -2274,7 +2274,7 @@
 2458;;snowflake;;object;;kinetica;;string
 2459;;snowflake;;object;;oracle;;clob
 2461;;snowflake;;real;;db2;;real
-2462;;snowflake;;real;;oracle;;number
+2462;;snowflake;;real;;oracle;;binary_float
 2463;;snowflake;;smallint;;db2;;smallint
 2464;;snowflake;;string;;db2;;varchar
 2465;;snowflake;;string;;mysql;;text
@@ -2320,15 +2320,15 @@
 2505;;mysql;;dec;;sqlserver;;decimal
 2506;;mysql;;geometry;;spanner;;string
 2507;;mysql;;json;;sqlserver;;text
-2508;;postgres;;box;;sqlserver;;geography
-2509;;postgres;;circle;;sqlserver;;geography
-2510;;postgres;;line;;sqlserver;;geography
-2511;;postgres;;lseg;;sqlserver;;geography
-2512;;postgres;;path;;sqlserver;;geography
+2508;;postgres;;box;;sqlserver;;varchar
+2509;;postgres;;circle;;sqlserver;;varchar
+2510;;postgres;;line;;sqlserver;;varchar
+2511;;postgres;;lseg;;sqlserver;;varchar
+2512;;postgres;;path;;sqlserver;;varchar
 2513;;postgres;;point;;kinetica;;string
-2514;;postgres;;point;;mysql;;geometry
-2515;;postgres;;point;;sqlserver;;geography
-2516;;postgres;;polygon;;sqlserver;;geography
+2514;;postgres;;point;;mysql;;text
+2515;;postgres;;point;;sqlserver;;varchar
+2516;;postgres;;polygon;;sqlserver;;varchar
 2517;;postgres;;varbit;;db2;;varbinary
 2518;;postgres;;varbit;;oracle;;blob
 2519;;sqlserver;;hierarchyid;;oracle;;blob
@@ -2528,7 +2528,7 @@
 2713;;snowflake;;int;;redshift;;int4
 2714;;snowflake;;bigint;;redshift;;int8
 2715;;snowflake;;numeric;;redshift;;numeric
-2716;;snowflake;;float;;redshift;;real
+2716;;snowflake;;float;;redshift;;float8
 2717;;snowflake;;double;;redshift;;double precision
 2718;;snowflake;;varchar;;redshift;;varchar
 2719;;snowflake;;char;;redshift;;char
@@ -2548,7 +2548,7 @@
 2733;;snowflake;;varbinary;;redshift;;varbyte
 2734;;kinetica;;int8;;redshift;;int8
 2735;;kinetica;;long;;redshift;;int8
-2736;;kinetica;;ulong;;redshift;;int8
+2736;;kinetica;;ulong;;redshift;;numeric
 2737;;kinetica;;uuid;;redshift;;varchar
 2738;;kinetica;;varchar;;redshift;;varchar
 2739;;kinetica;;geometry;;redshift;;geometry
@@ -2574,7 +2574,7 @@
 2759;;kinetica;;datetime;;redshift;;timestamp
 2760;;kinetica;;timestamp;;redshift;;timestamp
 2761;;kinetica;;time;;redshift;;time
-2762;;redshift;;int8;;kinetica;;int8
+2762;;redshift;;int8;;kinetica;;long
 2763;;redshift;;bool;;kinetica;;boolean
 2764;;redshift;;char;;kinetica;;char
 2765;;redshift;;date;;kinetica;;date
@@ -2645,7 +2645,7 @@
 2831;;oracle;;char;;redshift;;char
 2832;;oracle;;varchar2;;redshift;;varchar
 2833;;oracle;;clob;;redshift;;super
-2834;;oracle;;date;;redshift;;date
+2834;;oracle;;date;;redshift;;timestamp
 2835;;oracle;;timestamp;;redshift;;timestamp
 2836;;oracle;;blob;;redshift;;varbinary
 2837;;sqlserver;;bit;;redshift;;bool
@@ -2673,16 +2673,16 @@
 2859;;db2;;varbinary;;redshift;;varbinary
 2860;;db2;;clob;;redshift;;super
 2861;;spanner;;bool;;redshift;;bool
-2862;;spanner;;int64;;redshift;;int4
-2863;;spanner;;float64;;redshift;;float4
+2862;;spanner;;int64;;redshift;;int8
+2863;;spanner;;float64;;redshift;;float8
 2864;;spanner;;numeric;;redshift;;numeric
 2865;;spanner;;string;;redshift;;varchar
 2866;;spanner;;bytes;;redshift;;varchar
 2867;;spanner;;date;;redshift;;date
 2868;;spanner;;timestamp;;redshift;;timestamp
 2869;;redshift;;date;;spanner;;date
-2870;;redshift;;time;;spanner;;timestamp
-2871;;redshift;;timetz;;spanner;;timestamp
+2870;;redshift;;time;;spanner;;string
+2871;;redshift;;timetz;;spanner;;string
 2872;;redshift;;timestamptz;;spanner;;timestamp
 2873;;redshift;;timestamp;;spanner;;timestamp
 2874;;redshift;;int4;;spanner;;int64
@@ -2704,8 +2704,8 @@
 2890;;sapiq;;integer;;kinetica;;int
 2891;;sapiq;;smallint;;kinetica;;int16
 2892;;sapiq;;bigint;;kinetica;;long
-2893;;sapiq;;unsigned bigint;;kinetica;;long
-2894;;sapiq;;unsigned int;;kinetica;;int
+2893;;sapiq;;unsigned bigint;;kinetica;;UNSIGNED BIGINT
+2894;;sapiq;;unsigned int;;kinetica;;long
 2895;;sapiq;;timestamp;;kinetica;;timestamp
 2896;;sapiq;;date;;kinetica;;date
 2897;;sapiq;;binary;;kinetica;;bytes
@@ -2722,3 +2722,1500 @@
 2908;;sapiq;;long binary;;kinetica;;bytes
 2909;;sapiq;;blob;;kinetica;;bytes
 2910;;sapiq;;clob;;kinetica;;string
+2911;;postgres;;point;;spanner;;string
+2912;;postgres;;point;;oracle;;varchar2
+2913;;postgres;;point;;db2;;clob
+2914;;postgres;;line;;spanner;;string
+2915;;postgres;;line;;oracle;;varchar2
+2916;;postgres;;line;;db2;;clob
+2917;;postgres;;lseg;;spanner;;string
+2918;;postgres;;lseg;;oracle;;varchar2
+2919;;postgres;;lseg;;db2;;clob
+2920;;postgres;;box;;spanner;;string
+2921;;postgres;;box;;oracle;;varchar2
+2922;;postgres;;box;;db2;;clob
+2923;;postgres;;path;;spanner;;string
+2924;;postgres;;path;;oracle;;varchar2
+2925;;postgres;;path;;db2;;clob
+2926;;postgres;;polygon;;spanner;;string
+2927;;postgres;;polygon;;oracle;;varchar2
+2928;;postgres;;polygon;;db2;;clob
+2929;;postgres;;circle;;spanner;;string
+2930;;postgres;;circle;;oracle;;varchar2
+2931;;postgres;;circle;;db2;;clob
+2932;;postgres;;int2;;redshift;;int2
+2933;;postgres;;int8;;redshift;;int8
+2934;;postgres;;float4;;redshift;;float4
+2935;;postgres;;float8;;redshift;;float8
+2936;;postgres;;bpchar;;redshift;;char
+2937;;postgres;;timestamptz;;redshift;;timestamptz
+2938;;postgres;;timetz;;redshift;;timetz
+2939;;postgres;;varbit;;redshift;;varchar
+2940;;mysql;;bigint;;redshift;;int8
+2941;;mysql;;bigint unsigned;;redshift;;numeric
+2942;;mysql;;int unsigned;;redshift;;int8
+2943;;mysql;;enum;;redshift;;varchar
+2944;;mysql;;set;;redshift;;varchar
+2945;;mysql;;json;;redshift;;super
+2946;;bigquery;;string;;duckdb;;varchar
+2947;;bigquery;;boolean;;duckdb;;boolean
+2948;;bigquery;;bool;;duckdb;;boolean
+2949;;bigquery;;timestamp;;duckdb;;timestamp
+2950;;bigquery;;int64;;duckdb;;bigint
+2951;;bigquery;;float64;;duckdb;;double
+2952;;bigquery;;date;;duckdb;;date
+2953;;bigquery;;datetime;;duckdb;;timestamp
+2954;;bigquery;;time;;duckdb;;time
+2955;;bigquery;;numeric;;duckdb;;decimal
+2956;;bigquery;;bignumeric;;duckdb;;decimal
+2957;;bigquery;;bytes;;duckdb;;blob
+2958;;bigquery;;decimal;;duckdb;;decimal
+2959;;bigquery;;bigdecimal;;duckdb;;varchar
+2960;;bigquery;;json;;duckdb;;json
+2961;;bigquery;;array;;duckdb;;varchar
+2962;;bigquery;;interval;;duckdb;;varchar
+2963;;bigquery;;integer;;duckdb;;integer
+2964;;bigquery;;bigint;;duckdb;;bigint
+2965;;bigquery;;smallint;;duckdb;;smallint
+2966;;bigquery;;geography;;duckdb;;varchar
+2967;;bigquery;;tinyint;;duckdb;;smallint
+2968;;bigquery;;byteint;;duckdb;;smallint
+2969;;bigquery;;int;;duckdb;;integer
+2970;;bigquery;;struct;;duckdb;;varchar
+2971;;db2;;character;;duckdb;;varchar
+2972;;db2;;varchar;;duckdb;;varchar
+2973;;db2;;clob;;duckdb;;varchar
+2974;;db2;;graphic;;duckdb;;varchar
+2975;;db2;;vargraphic;;duckdb;;varchar
+2976;;db2;;binary;;duckdb;;blob
+2977;;db2;;varbinary;;duckdb;;blob
+2978;;db2;;smallint;;duckdb;;smallint
+2979;;db2;;integer;;duckdb;;integer
+2980;;db2;;int;;duckdb;;integer
+2981;;db2;;bigint;;duckdb;;bigint
+2982;;db2;;decimal;;duckdb;;decimal
+2983;;db2;;numeric;;duckdb;;decimal
+2984;;db2;;decfloat;;duckdb;;double
+2985;;db2;;real;;duckdb;;float
+2986;;db2;;double;;duckdb;;double
+2987;;db2;;date;;duckdb;;date
+2988;;db2;;time;;duckdb;;time
+2989;;db2;;timestamp;;duckdb;;timestamp
+2990;;db2;;xml;;duckdb;;varchar
+2991;;db2;;blob;;duckdb;;blob
+2992;;db2;;float;;duckdb;;double
+2993;;db2;;boolean;;duckdb;;boolean
+2994;;db2;;char;;duckdb;;varchar
+2995;;db2;;dbclob;;duckdb;;varchar
+2996;;db2;;double precision;;duckdb;;double
+2997;;db2;;timestamp with time zone;;duckdb;;timestamp with time zone
+2998;;kinetica;;wkt;;duckdb;;blob
+2999;;kinetica;;bytes;;duckdb;;blob
+3000;;kinetica;;float;;duckdb;;float
+3001;;kinetica;;boolean;;duckdb;;boolean
+3002;;kinetica;;double;;duckdb;;double
+3003;;kinetica;;decimal;;duckdb;;decimal
+3004;;kinetica;;string;;duckdb;;varchar
+3005;;kinetica;;char256;;duckdb;;varchar
+3006;;kinetica;;char128;;duckdb;;varchar
+3007;;kinetica;;char64;;duckdb;;varchar
+3008;;kinetica;;char32;;duckdb;;varchar
+3009;;kinetica;;char16;;duckdb;;varchar
+3010;;kinetica;;char8;;duckdb;;varchar
+3011;;kinetica;;char4;;duckdb;;varchar
+3012;;kinetica;;char2;;duckdb;;varchar
+3013;;kinetica;;char1;;duckdb;;varchar
+3014;;kinetica;;ipv4;;duckdb;;varchar
+3015;;kinetica;;time;;duckdb;;time
+3016;;kinetica;;long;;duckdb;;bigint
+3017;;kinetica;;ulong;;duckdb;;decimal
+3018;;kinetica;;timestamp;;duckdb;;timestamp
+3019;;kinetica;;int;;duckdb;;integer
+3020;;kinetica;;int16;;duckdb;;smallint
+3021;;kinetica;;int8;;duckdb;;smallint
+3022;;kinetica;;integer;;duckdb;;integer
+3023;;kinetica;;varchar;;duckdb;;varchar
+3024;;kinetica;;datetime;;duckdb;;timestamp
+3025;;kinetica;;date;;duckdb;;date
+3026;;kinetica;;uuid;;duckdb;;uuid
+3027;;kinetica;;double precision;;duckdb;;double
+3028;;kinetica;;geometry;;duckdb;;varchar
+3029;;kinetica;;VARCHAR;;duckdb;;varchar
+3030;;kinetica;;DATETIME;;duckdb;;timestamp
+3031;;kinetica;;INTEGER;;duckdb;;integer
+3032;;kinetica;;DOUBLE;;duckdb;;double
+3033;;kinetica;;DATE;;duckdb;;date
+3034;;kinetica;;BYTES;;duckdb;;blob
+3035;;kinetica;;UNSIGNED_BIGINT;;duckdb;;decimal
+3036;;mysql;;char;;duckdb;;varchar
+3037;;mysql;;varchar;;duckdb;;varchar
+3038;;mysql;;tinytext;;duckdb;;varchar
+3039;;mysql;;text;;duckdb;;varchar
+3040;;mysql;;mediumtext;;duckdb;;varchar
+3041;;mysql;;enum;;duckdb;;varchar
+3042;;mysql;;longtext;;duckdb;;varchar
+3043;;mysql;;set;;duckdb;;varchar
+3044;;mysql;;boolean;;duckdb;;boolean
+3045;;mysql;;geometry;;duckdb;;varchar
+3046;;mysql;;blob;;duckdb;;blob
+3047;;mysql;;year;;duckdb;;integer
+3048;;mysql;;tinyblob;;duckdb;;blob
+3049;;mysql;;mediumblob;;duckdb;;blob
+3050;;mysql;;bool;;duckdb;;boolean
+3051;;mysql;;point;;duckdb;;varchar
+3052;;mysql;;linestring;;duckdb;;varchar
+3053;;mysql;;polygon;;duckdb;;varchar
+3054;;mysql;;tinyint;;duckdb;;smallint
+3055;;mysql;;bit;;duckdb;;boolean
+3056;;mysql;;tinyint unsigned;;duckdb;;smallint
+3057;;mysql;;smallint;;duckdb;;smallint
+3058;;mysql;;smallint unsigned;;duckdb;;integer
+3059;;mysql;;mediumint;;duckdb;;integer
+3060;;mysql;;int unsigned;;duckdb;;bigint
+3061;;mysql;;mediumint unsigned;;duckdb;;integer
+3062;;mysql;;int;;duckdb;;integer
+3063;;mysql;;integer;;duckdb;;integer
+3064;;mysql;;bigint;;duckdb;;bigint
+3065;;mysql;;bigint unsigned;;duckdb;;decimal
+3066;;mysql;;float;;duckdb;;float
+3067;;mysql;;float unsigned;;duckdb;;float
+3068;;mysql;;double;;duckdb;;double
+3069;;mysql;;double precision;;duckdb;;double
+3070;;mysql;;decimal;;duckdb;;decimal
+3071;;mysql;;double unsigned;;duckdb;;double
+3072;;mysql;;date;;duckdb;;date
+3073;;mysql;;datetime;;duckdb;;timestamp
+3074;;mysql;;time;;duckdb;;time
+3075;;mysql;;binary;;duckdb;;blob
+3076;;mysql;;varbinary;;duckdb;;blob
+3077;;mysql;;timestamp;;duckdb;;timestamp
+3078;;mysql;;longblob;;duckdb;;blob
+3079;;mysql;;json;;duckdb;;json
+3080;;mysql;;dec;;duckdb;;decimal
+3081;;mysql;;numeric;;duckdb;;decimal
+3082;;oracle;;number;;duckdb;;decimal
+3083;;oracle;;float;;duckdb;;double
+3084;;oracle;;binary_float;;duckdb;;float
+3085;;oracle;;binary_double;;duckdb;;double
+3086;;oracle;;long;;duckdb;;varchar
+3087;;oracle;;char;;duckdb;;varchar
+3088;;oracle;;varchar2;;duckdb;;varchar
+3089;;oracle;;nchar;;duckdb;;varchar
+3090;;oracle;;nvarchar2;;duckdb;;varchar
+3091;;oracle;;clob;;duckdb;;varchar
+3092;;oracle;;nclob;;duckdb;;varchar
+3093;;oracle;;xmltype;;duckdb;;varchar
+3094;;oracle;;date;;duckdb;;timestamp
+3095;;oracle;;timestamp;;duckdb;;timestamp with time zone
+3096;;oracle;;rowid;;duckdb;;varchar
+3097;;oracle;;blob;;duckdb;;blob
+3098;;oracle;;bfile;;duckdb;;varchar
+3099;;oracle;;long raw;;duckdb;;blob
+3100;;oracle;;interval year to month;;duckdb;;varchar
+3101;;oracle;;interval day to second;;duckdb;;varchar
+3102;;oracle;;raw;;duckdb;;blob
+3103;;oracle;;timestamp with time zone;;duckdb;;timestamp with time zone
+3104;;oracle;;timestamp with local time zone;;duckdb;;timestamp with time zone
+3105;;oracle;;json;;duckdb;;json
+3106;;oracle;;urowid;;duckdb;;varchar
+3107;;postgres;;character;;duckdb;;varchar
+3108;;postgres;;character varying;;duckdb;;varchar
+3109;;postgres;;cidr;;duckdb;;varchar
+3110;;postgres;;inet;;duckdb;;varchar
+3111;;postgres;;json;;duckdb;;json
+3112;;postgres;;macaddr;;duckdb;;varchar
+3113;;postgres;;macaddr8;;duckdb;;varchar
+3114;;postgres;;text;;duckdb;;varchar
+3115;;postgres;;uuid;;duckdb;;uuid
+3116;;postgres;;varchar;;duckdb;;varchar
+3117;;postgres;;boolean;;duckdb;;boolean
+3118;;postgres;;bool;;duckdb;;boolean
+3119;;postgres;;mpaa_rating;;duckdb;;varchar
+3120;;postgres;;_text;;duckdb;;varchar
+3121;;postgres;;tsvector;;duckdb;;varchar
+3122;;postgres;;bpchar;;duckdb;;varchar
+3123;;postgres;;interval;;duckdb;;varchar
+3124;;postgres;;txid_snapshot;;duckdb;;varchar
+3125;;postgres;;jsonb;;duckdb;;json
+3126;;postgres;;_numeric;;duckdb;;varchar
+3127;;postgres;;_interval;;duckdb;;varchar
+3128;;postgres;;bytea;;duckdb;;blob
+3129;;postgres;;bit;;duckdb;;varchar
+3130;;postgres;;bit varying;;duckdb;;varchar
+3131;;postgres;;int8;;duckdb;;bigint
+3132;;postgres;;smallint;;duckdb;;smallint
+3133;;postgres;;smallserial;;duckdb;;smallint
+3134;;postgres;;serial;;duckdb;;integer
+3135;;postgres;;integer;;duckdb;;integer
+3136;;postgres;;int;;duckdb;;integer
+3137;;postgres;;int4;;duckdb;;integer
+3138;;postgres;;year;;duckdb;;integer
+3139;;postgres;;int2;;duckdb;;smallint
+3140;;postgres;;bigint;;duckdb;;bigint
+3141;;postgres;;bigserial;;duckdb;;bigint
+3142;;postgres;;real;;duckdb;;float
+3143;;postgres;;money;;duckdb;;decimal
+3144;;postgres;;double precision;;duckdb;;double
+3145;;postgres;;numeric;;duckdb;;decimal
+3146;;postgres;;decimal;;duckdb;;decimal
+3147;;postgres;;date;;duckdb;;date
+3148;;postgres;;time;;duckdb;;time
+3149;;postgres;;float8;;duckdb;;double
+3150;;postgres;;timestamp;;duckdb;;timestamp
+3151;;postgres;;box;;duckdb;;varchar
+3152;;postgres;;circle;;duckdb;;varchar
+3153;;postgres;;polygon;;duckdb;;varchar
+3154;;postgres;;path;;duckdb;;varchar
+3155;;postgres;;line;;duckdb;;varchar
+3156;;postgres;;lseg;;duckdb;;varchar
+3157;;postgres;;xml;;duckdb;;varchar
+3158;;postgres;;tsquery;;duckdb;;varchar
+3159;;postgres;;timestamptz;;duckdb;;timestamp with time zone
+3160;;postgres;;timetz;;duckdb;;time with time zone
+3161;;postgres;;varbit;;duckdb;;varchar
+3162;;postgres;;float4;;duckdb;;float
+3163;;postgres;;point;;duckdb;;varchar
+3164;;postgres;;_bool;;duckdb;;varchar
+3165;;postgres;;_bit;;duckdb;;varchar
+3166;;postgres;;_box;;duckdb;;varchar
+3167;;postgres;;_bpchar;;duckdb;;varchar
+3168;;postgres;;_bytea;;duckdb;;varchar
+3169;;postgres;;_char;;duckdb;;varchar
+3170;;postgres;;_cidr;;duckdb;;varchar
+3171;;postgres;;_circle;;duckdb;;varchar
+3172;;postgres;;_date;;duckdb;;varchar
+3173;;postgres;;_float4;;duckdb;;varchar
+3174;;postgres;;_float8;;duckdb;;varchar
+3175;;postgres;;_int2;;duckdb;;varchar
+3176;;postgres;;_int4;;duckdb;;varchar
+3177;;postgres;;_int8;;duckdb;;varchar
+3178;;postgres;;_json;;duckdb;;varchar
+3179;;postgres;;_jsonb;;duckdb;;varchar
+3180;;postgres;;_line;;duckdb;;varchar
+3181;;postgres;;_lseg;;duckdb;;varchar
+3182;;postgres;;_macaddr;;duckdb;;varchar
+3183;;postgres;;_macaddr8;;duckdb;;varchar
+3184;;postgres;;_money;;duckdb;;varchar
+3185;;postgres;;_pg_lsn;;duckdb;;varchar
+3186;;postgres;;_point;;duckdb;;varchar
+3187;;postgres;;_polygon;;duckdb;;varchar
+3188;;postgres;;_time;;duckdb;;varchar
+3189;;postgres;;_uuid;;duckdb;;varchar
+3190;;postgres;;_varbit;;duckdb;;varchar
+3191;;postgres;;_varchar;;duckdb;;varchar
+3192;;postgres;;_xml;;duckdb;;varchar
+3193;;postgres;;_timestamp;;duckdb;;varchar
+3194;;postgres;;_path;;duckdb;;varchar
+3195;;postgres;;_tsquery;;duckdb;;varchar
+3196;;postgres;;_tsvector;;duckdb;;varchar
+3197;;postgres;;_txid_snapshot;;duckdb;;varchar
+3198;;postgres;;char;;duckdb;;varchar
+3199;;postgres;;timestamp with time zone;;duckdb;;timestamp with time zone
+3200;;postgres;;time with time zone;;duckdb;;time with time zone
+3201;;redshift;;date;;duckdb;;date
+3202;;redshift;;time;;duckdb;;time
+3203;;redshift;;timetz;;duckdb;;time with time zone
+3204;;redshift;;timestamptz;;duckdb;;timestamp with time zone
+3205;;redshift;;timestamp;;duckdb;;timestamp
+3206;;redshift;;int4;;duckdb;;integer
+3207;;redshift;;int2;;duckdb;;smallint
+3208;;redshift;;int8;;duckdb;;bigint
+3209;;redshift;;numeric;;duckdb;;decimal
+3210;;redshift;;float4;;duckdb;;float
+3211;;redshift;;float8;;duckdb;;double
+3212;;redshift;;bool;;duckdb;;boolean
+3213;;redshift;;char;;duckdb;;varchar
+3214;;redshift;;varchar;;duckdb;;varchar
+3215;;redshift;;varbyte;;duckdb;;blob
+3216;;redshift;;intervaly2m;;duckdb;;varchar
+3217;;redshift;;intervald2s;;duckdb;;varchar
+3218;;redshift;;super;;duckdb;;json
+3219;;redshift;;geometry;;duckdb;;varchar
+3220;;redshift;;geography;;duckdb;;varchar
+3221;;redshift;;bpchar;;duckdb;;varchar
+3222;;redshift;;real;;duckdb;;float
+3223;;redshift;;double precision;;duckdb;;double
+3224;;redshift;;text;;duckdb;;varchar
+3225;;redshift;;varbinary;;duckdb;;blob
+3226;;redshift;;varchar(36);;duckdb;;varchar
+3227;;snowflake;;number;;duckdb;;decimal
+3228;;snowflake;;decimal;;duckdb;;decimal
+3229;;snowflake;;double;;duckdb;;double
+3230;;snowflake;;double precision;;duckdb;;double
+3231;;snowflake;;real;;duckdb;;float
+3232;;snowflake;;geometry;;duckdb;;varchar
+3233;;snowflake;;numeric;;duckdb;;decimal
+3234;;snowflake;;int;;duckdb;;integer
+3235;;snowflake;;integer;;duckdb;;integer
+3236;;snowflake;;bigint;;duckdb;;bigint
+3237;;snowflake;;smallint;;duckdb;;smallint
+3238;;snowflake;;tinyint;;duckdb;;smallint
+3239;;snowflake;;byteint;;duckdb;;smallint
+3240;;snowflake;;float;;duckdb;;double
+3241;;snowflake;;float4;;duckdb;;float
+3242;;snowflake;;float8;;duckdb;;double
+3243;;snowflake;;varchar;;duckdb;;varchar
+3244;;snowflake;;char;;duckdb;;varchar
+3245;;snowflake;;character;;duckdb;;varchar
+3246;;snowflake;;string;;duckdb;;varchar
+3247;;snowflake;;text;;duckdb;;varchar
+3248;;snowflake;;boolean;;duckdb;;boolean
+3249;;snowflake;;binary;;duckdb;;blob
+3250;;snowflake;;varbinary;;duckdb;;blob
+3251;;snowflake;;date;;duckdb;;date
+3252;;snowflake;;datetime;;duckdb;;timestamp
+3253;;snowflake;;time;;duckdb;;time
+3254;;snowflake;;timestamp;;duckdb;;timestamp
+3255;;snowflake;;timestampltz;;duckdb;;timestamp with time zone
+3256;;snowflake;;timestampntz;;duckdb;;timestamp
+3257;;snowflake;;timestamptz;;duckdb;;timestamp with time zone
+3258;;snowflake;;variant;;duckdb;;json
+3259;;snowflake;;object;;duckdb;;json
+3260;;snowflake;;array;;duckdb;;varchar
+3261;;snowflake;;geography;;duckdb;;varchar
+3262;;snowflake;;timestamp_ntz;;duckdb;;timestamp
+3263;;snowflake;;timestamp_ltz;;duckdb;;timestamp
+3264;;snowflake;;timestamp_tz;;duckdb;;timestamp with time zone
+3265;;spanner;;bool;;duckdb;;boolean
+3266;;spanner;;int64;;duckdb;;bigint
+3267;;spanner;;float64;;duckdb;;double
+3268;;spanner;;numeric;;duckdb;;decimal
+3269;;spanner;;string;;duckdb;;varchar
+3270;;spanner;;bytes;;duckdb;;blob
+3271;;spanner;;date;;duckdb;;date
+3272;;spanner;;timestamp;;duckdb;;timestamp with time zone
+3273;;spanner;;array;;duckdb;;varchar
+3274;;spanner;;struct;;duckdb;;varchar
+3275;;spanner;;json;;duckdb;;json
+3276;;sqlserver;;bigint;;duckdb;;bigint
+3277;;sqlserver;;bit;;duckdb;;boolean
+3278;;sqlserver;;decimal;;duckdb;;decimal
+3279;;sqlserver;;int;;duckdb;;integer
+3280;;sqlserver;;money;;duckdb;;decimal
+3281;;sqlserver;;numeric;;duckdb;;decimal
+3282;;sqlserver;;smallint;;duckdb;;smallint
+3283;;sqlserver;;smallmoney;;duckdb;;decimal
+3284;;sqlserver;;tinyint;;duckdb;;smallint
+3285;;sqlserver;;float;;duckdb;;double
+3286;;sqlserver;;real;;duckdb;;float
+3287;;sqlserver;;date;;duckdb;;date
+3288;;sqlserver;;datetime2;;duckdb;;timestamp
+3289;;sqlserver;;datetime;;duckdb;;timestamp
+3290;;sqlserver;;datetimeoffset;;duckdb;;timestamp with time zone
+3291;;sqlserver;;smalldatetime;;duckdb;;timestamp
+3292;;sqlserver;;time;;duckdb;;time
+3293;;sqlserver;;char;;duckdb;;varchar
+3294;;sqlserver;;text;;duckdb;;varchar
+3295;;sqlserver;;varchar;;duckdb;;varchar
+3296;;sqlserver;;nchar;;duckdb;;varchar
+3297;;sqlserver;;ntext;;duckdb;;varchar
+3298;;sqlserver;;nvarchar;;duckdb;;varchar
+3299;;sqlserver;;binary;;duckdb;;blob
+3300;;sqlserver;;image;;duckdb;;blob
+3301;;sqlserver;;varbinary;;duckdb;;blob
+3302;;sqlserver;;cursor;;duckdb;;varchar
+3303;;sqlserver;;hierarchyid;;duckdb;;blob
+3304;;sqlserver;;sql_variant;;duckdb;;varchar
+3305;;sqlserver;;geometry;;duckdb;;varchar
+3306;;sqlserver;;table;;duckdb;;varchar
+3307;;sqlserver;;rowversion;;duckdb;;integer
+3308;;sqlserver;;uniqueidentifier;;duckdb;;uuid
+3309;;sqlserver;;geography;;duckdb;;varchar
+3310;;sqlserver;;xml;;duckdb;;varchar
+3311;;sqlserver;;int identity;;duckdb;;integer
+3312;;sqlserver;;timestamp;;duckdb;;timestamp
+3313;;sqlserver;;numeric(;;duckdb;;decimal
+3314;;duckdb;;boolean;;bigquery;;bool
+3315;;duckdb;;boolean;;db2;;char
+3316;;duckdb;;boolean;;kinetica;;string
+3317;;duckdb;;boolean;;mysql;;bool
+3318;;duckdb;;boolean;;oracle;;char
+3319;;duckdb;;boolean;;postgres;;boolean
+3320;;duckdb;;boolean;;redshift;;boolean
+3321;;duckdb;;boolean;;snowflake;;boolean
+3322;;duckdb;;boolean;;spanner;;bool
+3323;;duckdb;;boolean;;sqlserver;;bit
+3324;;duckdb;;tinyint;;bigquery;;int64
+3325;;duckdb;;tinyint;;db2;;smallint
+3326;;duckdb;;tinyint;;kinetica;;int16
+3327;;duckdb;;tinyint;;mysql;;smallint
+3328;;duckdb;;tinyint;;oracle;;number
+3329;;duckdb;;tinyint;;postgres;;smallint
+3330;;duckdb;;tinyint;;redshift;;int2
+3331;;duckdb;;tinyint;;snowflake;;smallint
+3332;;duckdb;;tinyint;;spanner;;int64
+3333;;duckdb;;tinyint;;sqlserver;;smallint
+3334;;duckdb;;smallint;;bigquery;;int64
+3335;;duckdb;;smallint;;db2;;smallint
+3336;;duckdb;;smallint;;kinetica;;int16
+3337;;duckdb;;smallint;;mysql;;smallint
+3338;;duckdb;;smallint;;oracle;;number
+3339;;duckdb;;smallint;;postgres;;smallint
+3340;;duckdb;;smallint;;redshift;;int2
+3341;;duckdb;;smallint;;snowflake;;smallint
+3342;;duckdb;;smallint;;spanner;;int64
+3343;;duckdb;;smallint;;sqlserver;;smallint
+3344;;duckdb;;integer;;bigquery;;int64
+3345;;duckdb;;integer;;db2;;integer
+3346;;duckdb;;integer;;kinetica;;integer
+3347;;duckdb;;integer;;mysql;;int
+3348;;duckdb;;integer;;oracle;;number
+3349;;duckdb;;integer;;postgres;;integer
+3350;;duckdb;;integer;;redshift;;int4
+3351;;duckdb;;integer;;snowflake;;integer
+3352;;duckdb;;integer;;spanner;;int64
+3353;;duckdb;;integer;;sqlserver;;int
+3354;;duckdb;;bigint;;bigquery;;int64
+3355;;duckdb;;bigint;;db2;;bigint
+3356;;duckdb;;bigint;;kinetica;;long
+3357;;duckdb;;bigint;;mysql;;bigint
+3358;;duckdb;;bigint;;oracle;;number
+3359;;duckdb;;bigint;;postgres;;bigint
+3360;;duckdb;;bigint;;redshift;;int8
+3361;;duckdb;;bigint;;snowflake;;bigint
+3362;;duckdb;;bigint;;spanner;;int64
+3363;;duckdb;;bigint;;sqlserver;;bigint
+3364;;duckdb;;hugeint;;bigquery;;numeric
+3365;;duckdb;;hugeint;;db2;;decimal
+3366;;duckdb;;hugeint;;kinetica;;decimal
+3367;;duckdb;;hugeint;;mysql;;numeric
+3368;;duckdb;;hugeint;;oracle;;number
+3369;;duckdb;;hugeint;;postgres;;numeric
+3370;;duckdb;;hugeint;;redshift;;numeric
+3371;;duckdb;;hugeint;;snowflake;;numeric
+3372;;duckdb;;hugeint;;spanner;;numeric
+3373;;duckdb;;hugeint;;sqlserver;;numeric
+3374;;duckdb;;utinyint;;bigquery;;int64
+3375;;duckdb;;utinyint;;db2;;smallint
+3376;;duckdb;;utinyint;;kinetica;;int16
+3377;;duckdb;;utinyint;;mysql;;smallint
+3378;;duckdb;;utinyint;;oracle;;number
+3379;;duckdb;;utinyint;;postgres;;smallint
+3380;;duckdb;;utinyint;;redshift;;int2
+3381;;duckdb;;utinyint;;snowflake;;smallint
+3382;;duckdb;;utinyint;;spanner;;int64
+3383;;duckdb;;utinyint;;sqlserver;;smallint
+3384;;duckdb;;usmallint;;bigquery;;int64
+3385;;duckdb;;usmallint;;db2;;integer
+3386;;duckdb;;usmallint;;kinetica;;integer
+3387;;duckdb;;usmallint;;mysql;;int
+3388;;duckdb;;usmallint;;oracle;;number
+3389;;duckdb;;usmallint;;postgres;;integer
+3390;;duckdb;;usmallint;;redshift;;int4
+3391;;duckdb;;usmallint;;snowflake;;integer
+3392;;duckdb;;usmallint;;spanner;;int64
+3393;;duckdb;;usmallint;;sqlserver;;int
+3394;;duckdb;;uinteger;;bigquery;;int64
+3395;;duckdb;;uinteger;;db2;;bigint
+3396;;duckdb;;uinteger;;kinetica;;long
+3397;;duckdb;;uinteger;;mysql;;bigint
+3398;;duckdb;;uinteger;;oracle;;number
+3399;;duckdb;;uinteger;;postgres;;bigint
+3400;;duckdb;;uinteger;;redshift;;int8
+3401;;duckdb;;uinteger;;snowflake;;bigint
+3402;;duckdb;;uinteger;;spanner;;int64
+3403;;duckdb;;uinteger;;sqlserver;;bigint
+3404;;duckdb;;ubigint;;bigquery;;numeric
+3405;;duckdb;;ubigint;;db2;;decimal
+3406;;duckdb;;ubigint;;kinetica;;decimal
+3407;;duckdb;;ubigint;;mysql;;numeric
+3408;;duckdb;;ubigint;;oracle;;number
+3409;;duckdb;;ubigint;;postgres;;numeric
+3410;;duckdb;;ubigint;;redshift;;numeric
+3411;;duckdb;;ubigint;;snowflake;;numeric
+3412;;duckdb;;ubigint;;spanner;;numeric
+3413;;duckdb;;ubigint;;sqlserver;;numeric
+3414;;duckdb;;uhugeint;;bigquery;;numeric
+3415;;duckdb;;uhugeint;;db2;;decimal
+3416;;duckdb;;uhugeint;;kinetica;;decimal
+3417;;duckdb;;uhugeint;;mysql;;numeric
+3418;;duckdb;;uhugeint;;oracle;;number
+3419;;duckdb;;uhugeint;;postgres;;numeric
+3420;;duckdb;;uhugeint;;redshift;;numeric
+3421;;duckdb;;uhugeint;;snowflake;;numeric
+3422;;duckdb;;uhugeint;;spanner;;numeric
+3423;;duckdb;;uhugeint;;sqlserver;;numeric
+3424;;duckdb;;float;;bigquery;;float64
+3425;;duckdb;;float;;db2;;real
+3426;;duckdb;;float;;kinetica;;float
+3427;;duckdb;;float;;mysql;;real
+3428;;duckdb;;float;;oracle;;binary_float
+3429;;duckdb;;float;;postgres;;real
+3430;;duckdb;;float;;redshift;;real
+3431;;duckdb;;float;;snowflake;;float
+3432;;duckdb;;float;;spanner;;float64
+3433;;duckdb;;float;;sqlserver;;real
+3434;;duckdb;;double;;bigquery;;float64
+3435;;duckdb;;double;;db2;;double
+3436;;duckdb;;double;;kinetica;;double
+3437;;duckdb;;double;;mysql;;double precision
+3438;;duckdb;;double;;oracle;;binary_double
+3439;;duckdb;;double;;postgres;;double precision
+3440;;duckdb;;double;;redshift;;double precision
+3441;;duckdb;;double;;snowflake;;double precision
+3442;;duckdb;;double;;spanner;;float64
+3443;;duckdb;;double;;sqlserver;;float
+3444;;duckdb;;decimal;;bigquery;;numeric
+3445;;duckdb;;decimal;;db2;;decimal
+3446;;duckdb;;decimal;;kinetica;;decimal
+3447;;duckdb;;decimal;;mysql;;numeric
+3448;;duckdb;;decimal;;oracle;;number
+3449;;duckdb;;decimal;;postgres;;numeric
+3450;;duckdb;;decimal;;redshift;;numeric
+3451;;duckdb;;decimal;;snowflake;;numeric
+3452;;duckdb;;decimal;;spanner;;numeric
+3453;;duckdb;;decimal;;sqlserver;;numeric
+3454;;duckdb;;bignum;;bigquery;;numeric
+3455;;duckdb;;bignum;;db2;;decimal
+3456;;duckdb;;bignum;;kinetica;;decimal
+3457;;duckdb;;bignum;;mysql;;numeric
+3458;;duckdb;;bignum;;oracle;;number
+3459;;duckdb;;bignum;;postgres;;numeric
+3460;;duckdb;;bignum;;redshift;;numeric
+3461;;duckdb;;bignum;;snowflake;;numeric
+3462;;duckdb;;bignum;;spanner;;numeric
+3463;;duckdb;;bignum;;sqlserver;;numeric
+3464;;duckdb;;varchar;;bigquery;;string
+3465;;duckdb;;varchar;;db2;;varchar
+3466;;duckdb;;varchar;;kinetica;;string
+3467;;duckdb;;varchar;;mysql;;varchar
+3468;;duckdb;;varchar;;oracle;;varchar2
+3469;;duckdb;;varchar;;postgres;;varchar
+3470;;duckdb;;varchar;;redshift;;varchar
+3471;;duckdb;;varchar;;snowflake;;varchar
+3472;;duckdb;;varchar;;spanner;;string
+3473;;duckdb;;varchar;;sqlserver;;varchar
+3474;;duckdb;;blob;;bigquery;;bytes
+3475;;duckdb;;blob;;db2;;blob
+3476;;duckdb;;blob;;kinetica;;bytes
+3477;;duckdb;;blob;;mysql;;longblob
+3478;;duckdb;;blob;;oracle;;blob
+3479;;duckdb;;blob;;postgres;;bytea
+3480;;duckdb;;blob;;redshift;;varbyte
+3481;;duckdb;;blob;;snowflake;;varbinary
+3482;;duckdb;;blob;;spanner;;bytes
+3483;;duckdb;;blob;;sqlserver;;varbinary
+3484;;duckdb;;date;;bigquery;;date
+3485;;duckdb;;date;;db2;;date
+3486;;duckdb;;date;;kinetica;;date
+3487;;duckdb;;date;;mysql;;date
+3488;;duckdb;;date;;oracle;;date
+3489;;duckdb;;date;;postgres;;date
+3490;;duckdb;;date;;redshift;;date
+3491;;duckdb;;date;;snowflake;;date
+3492;;duckdb;;date;;spanner;;timestamp
+3493;;duckdb;;date;;sqlserver;;date
+3494;;duckdb;;time;;bigquery;;time
+3495;;duckdb;;time;;db2;;time
+3496;;duckdb;;time;;kinetica;;time
+3497;;duckdb;;time;;mysql;;time
+3498;;duckdb;;time;;oracle;;date
+3499;;duckdb;;time;;postgres;;time
+3500;;duckdb;;time;;redshift;;time
+3501;;duckdb;;time;;snowflake;;time
+3502;;duckdb;;time;;spanner;;string
+3503;;duckdb;;time;;sqlserver;;time
+3504;;duckdb;;time with time zone;;bigquery;;time
+3505;;duckdb;;time with time zone;;db2;;time
+3506;;duckdb;;time with time zone;;kinetica;;time
+3507;;duckdb;;time with time zone;;mysql;;time
+3508;;duckdb;;time with time zone;;oracle;;timestamp
+3509;;duckdb;;time with time zone;;postgres;;timetz
+3510;;duckdb;;time with time zone;;redshift;;timetz
+3511;;duckdb;;time with time zone;;snowflake;;time
+3512;;duckdb;;time with time zone;;spanner;;string
+3513;;duckdb;;time with time zone;;sqlserver;;time
+3514;;duckdb;;timestamp;;bigquery;;timestamp
+3515;;duckdb;;timestamp;;db2;;timestamp
+3516;;duckdb;;timestamp;;kinetica;;datetime
+3517;;duckdb;;timestamp;;mysql;;timestamp
+3518;;duckdb;;timestamp;;oracle;;timestamp
+3519;;duckdb;;timestamp;;postgres;;timestamp
+3520;;duckdb;;timestamp;;redshift;;timestamp
+3521;;duckdb;;timestamp;;snowflake;;timestamp
+3522;;duckdb;;timestamp;;spanner;;timestamp
+3523;;duckdb;;timestamp;;sqlserver;;datetime2
+3524;;duckdb;;timestamp_s;;bigquery;;timestamp
+3525;;duckdb;;timestamp_s;;db2;;timestamp
+3526;;duckdb;;timestamp_s;;kinetica;;datetime
+3527;;duckdb;;timestamp_s;;mysql;;timestamp
+3528;;duckdb;;timestamp_s;;oracle;;timestamp
+3529;;duckdb;;timestamp_s;;postgres;;timestamp
+3530;;duckdb;;timestamp_s;;redshift;;timestamp
+3531;;duckdb;;timestamp_s;;snowflake;;timestamp
+3532;;duckdb;;timestamp_s;;spanner;;timestamp
+3533;;duckdb;;timestamp_s;;sqlserver;;datetime2
+3534;;duckdb;;timestamp_ms;;bigquery;;timestamp
+3535;;duckdb;;timestamp_ms;;db2;;timestamp
+3536;;duckdb;;timestamp_ms;;kinetica;;datetime
+3537;;duckdb;;timestamp_ms;;mysql;;timestamp
+3538;;duckdb;;timestamp_ms;;oracle;;timestamp
+3539;;duckdb;;timestamp_ms;;postgres;;timestamp
+3540;;duckdb;;timestamp_ms;;redshift;;timestamp
+3541;;duckdb;;timestamp_ms;;snowflake;;timestamp
+3542;;duckdb;;timestamp_ms;;spanner;;timestamp
+3543;;duckdb;;timestamp_ms;;sqlserver;;datetime2
+3544;;duckdb;;timestamp_ns;;bigquery;;timestamp
+3545;;duckdb;;timestamp_ns;;db2;;timestamp
+3546;;duckdb;;timestamp_ns;;kinetica;;datetime
+3547;;duckdb;;timestamp_ns;;mysql;;timestamp
+3548;;duckdb;;timestamp_ns;;oracle;;timestamp
+3549;;duckdb;;timestamp_ns;;postgres;;timestamp
+3550;;duckdb;;timestamp_ns;;redshift;;timestamp
+3551;;duckdb;;timestamp_ns;;snowflake;;timestamp
+3552;;duckdb;;timestamp_ns;;spanner;;timestamp
+3553;;duckdb;;timestamp_ns;;sqlserver;;datetime2
+3554;;duckdb;;timestamp with time zone;;bigquery;;timestamp
+3555;;duckdb;;timestamp with time zone;;db2;;timestamp
+3556;;duckdb;;timestamp with time zone;;kinetica;;timestamp
+3557;;duckdb;;timestamp with time zone;;mysql;;timestamp
+3558;;duckdb;;timestamp with time zone;;oracle;;timestamp
+3559;;duckdb;;timestamp with time zone;;postgres;;timestamptz
+3560;;duckdb;;timestamp with time zone;;redshift;;timestamptz
+3561;;duckdb;;timestamp with time zone;;snowflake;;timestamp
+3562;;duckdb;;timestamp with time zone;;spanner;;timestamp
+3563;;duckdb;;timestamp with time zone;;sqlserver;;datetime2
+3564;;duckdb;;interval;;bigquery;;string
+3565;;duckdb;;interval;;db2;;clob
+3566;;duckdb;;interval;;kinetica;;string
+3567;;duckdb;;interval;;mysql;;text
+3568;;duckdb;;interval;;oracle;;clob
+3569;;duckdb;;interval;;postgres;;text
+3570;;duckdb;;interval;;redshift;;varchar
+3571;;duckdb;;interval;;snowflake;;text
+3572;;duckdb;;interval;;spanner;;string
+3573;;duckdb;;interval;;sqlserver;;varchar
+3574;;duckdb;;uuid;;bigquery;;string
+3575;;duckdb;;uuid;;db2;;varchar
+3576;;duckdb;;uuid;;kinetica;;string
+3577;;duckdb;;uuid;;mysql;;longtext
+3578;;duckdb;;uuid;;oracle;;raw
+3579;;duckdb;;uuid;;postgres;;uuid
+3580;;duckdb;;uuid;;redshift;;varchar
+3581;;duckdb;;uuid;;snowflake;;string
+3582;;duckdb;;uuid;;spanner;;string
+3583;;duckdb;;uuid;;sqlserver;;uniqueidentifier
+3584;;duckdb;;json;;bigquery;;json
+3585;;duckdb;;json;;db2;;clob
+3586;;duckdb;;json;;kinetica;;string
+3587;;duckdb;;json;;mysql;;json
+3588;;duckdb;;json;;oracle;;clob
+3589;;duckdb;;json;;postgres;;json
+3590;;duckdb;;json;;redshift;;super
+3591;;duckdb;;json;;snowflake;;variant
+3592;;duckdb;;json;;spanner;;json
+3593;;duckdb;;json;;sqlserver;;text
+3594;;duckdb;;bit;;bigquery;;string
+3595;;duckdb;;bit;;db2;;clob
+3596;;duckdb;;bit;;kinetica;;string
+3597;;duckdb;;bit;;mysql;;text
+3598;;duckdb;;bit;;oracle;;clob
+3599;;duckdb;;bit;;postgres;;text
+3600;;duckdb;;bit;;redshift;;varchar
+3601;;duckdb;;bit;;snowflake;;text
+3602;;duckdb;;bit;;spanner;;string
+3603;;duckdb;;bit;;sqlserver;;varchar
+3604;;duckdb;;enum;;bigquery;;string
+3605;;duckdb;;enum;;db2;;varchar
+3606;;duckdb;;enum;;kinetica;;string
+3607;;duckdb;;enum;;mysql;;varchar
+3608;;duckdb;;enum;;oracle;;varchar2
+3609;;duckdb;;enum;;postgres;;varchar
+3610;;duckdb;;enum;;redshift;;varchar
+3611;;duckdb;;enum;;snowflake;;varchar
+3612;;duckdb;;enum;;spanner;;string
+3613;;duckdb;;enum;;sqlserver;;varchar
+3614;;duckdb;;struct;;bigquery;;string
+3615;;duckdb;;struct;;db2;;clob
+3616;;duckdb;;struct;;kinetica;;string
+3617;;duckdb;;struct;;mysql;;text
+3618;;duckdb;;struct;;oracle;;clob
+3619;;duckdb;;struct;;postgres;;text
+3620;;duckdb;;struct;;redshift;;varchar
+3621;;duckdb;;struct;;snowflake;;text
+3622;;duckdb;;struct;;spanner;;string
+3623;;duckdb;;struct;;sqlserver;;varchar
+3624;;duckdb;;map;;bigquery;;string
+3625;;duckdb;;map;;db2;;clob
+3626;;duckdb;;map;;kinetica;;string
+3627;;duckdb;;map;;mysql;;text
+3628;;duckdb;;map;;oracle;;clob
+3629;;duckdb;;map;;postgres;;text
+3630;;duckdb;;map;;redshift;;varchar
+3631;;duckdb;;map;;snowflake;;text
+3632;;duckdb;;map;;spanner;;string
+3633;;duckdb;;map;;sqlserver;;varchar
+3634;;duckdb;;list;;bigquery;;string
+3635;;duckdb;;list;;db2;;clob
+3636;;duckdb;;list;;kinetica;;string
+3637;;duckdb;;list;;mysql;;text
+3638;;duckdb;;list;;oracle;;clob
+3639;;duckdb;;list;;postgres;;text
+3640;;duckdb;;list;;redshift;;varchar
+3641;;duckdb;;list;;snowflake;;text
+3642;;duckdb;;list;;spanner;;string
+3643;;duckdb;;list;;sqlserver;;varchar
+3644;;duckdb;;array;;bigquery;;string
+3645;;duckdb;;array;;db2;;clob
+3646;;duckdb;;array;;kinetica;;string
+3647;;duckdb;;array;;mysql;;text
+3648;;duckdb;;array;;oracle;;clob
+3649;;duckdb;;array;;postgres;;text
+3650;;duckdb;;array;;redshift;;varchar
+3651;;duckdb;;array;;snowflake;;text
+3652;;duckdb;;array;;spanner;;string
+3653;;duckdb;;array;;sqlserver;;varchar
+3654;;duckdb;;union;;bigquery;;string
+3655;;duckdb;;union;;db2;;clob
+3656;;duckdb;;union;;kinetica;;string
+3657;;duckdb;;union;;mysql;;text
+3658;;duckdb;;union;;oracle;;clob
+3659;;duckdb;;union;;postgres;;text
+3660;;duckdb;;union;;redshift;;varchar
+3661;;duckdb;;union;;snowflake;;text
+3662;;duckdb;;union;;spanner;;string
+3663;;duckdb;;union;;sqlserver;;varchar
+3664;;bigquery;;string;;sqlite;;varchar
+3665;;bigquery;;boolean;;sqlite;;boolean
+3666;;bigquery;;bool;;sqlite;;boolean
+3667;;bigquery;;timestamp;;sqlite;;timestamp
+3668;;bigquery;;int64;;sqlite;;bigint
+3669;;bigquery;;float64;;sqlite;;double
+3670;;bigquery;;date;;sqlite;;date
+3671;;bigquery;;datetime;;sqlite;;timestamp
+3672;;bigquery;;time;;sqlite;;time
+3673;;bigquery;;numeric;;sqlite;;decimal
+3674;;bigquery;;bignumeric;;sqlite;;decimal
+3675;;bigquery;;bytes;;sqlite;;blob
+3676;;bigquery;;decimal;;sqlite;;decimal
+3677;;bigquery;;bigdecimal;;sqlite;;varchar
+3678;;bigquery;;json;;sqlite;;text
+3679;;bigquery;;array;;sqlite;;varchar
+3680;;bigquery;;interval;;sqlite;;text
+3681;;bigquery;;integer;;sqlite;;integer
+3682;;bigquery;;bigint;;sqlite;;bigint
+3683;;bigquery;;smallint;;sqlite;;smallint
+3684;;bigquery;;geography;;sqlite;;text
+3685;;bigquery;;tinyint;;sqlite;;smallint
+3686;;bigquery;;byteint;;sqlite;;smallint
+3687;;bigquery;;int;;sqlite;;integer
+3688;;bigquery;;struct;;sqlite;;varchar
+3689;;db2;;character;;sqlite;;varchar
+3690;;db2;;varchar;;sqlite;;varchar
+3691;;db2;;clob;;sqlite;;text
+3692;;db2;;graphic;;sqlite;;varchar
+3693;;db2;;vargraphic;;sqlite;;varchar
+3694;;db2;;binary;;sqlite;;blob
+3695;;db2;;varbinary;;sqlite;;blob
+3696;;db2;;smallint;;sqlite;;smallint
+3697;;db2;;integer;;sqlite;;integer
+3698;;db2;;int;;sqlite;;integer
+3699;;db2;;bigint;;sqlite;;bigint
+3700;;db2;;decimal;;sqlite;;decimal
+3701;;db2;;numeric;;sqlite;;decimal
+3702;;db2;;decfloat;;sqlite;;double
+3703;;db2;;real;;sqlite;;real
+3704;;db2;;double;;sqlite;;double
+3705;;db2;;date;;sqlite;;date
+3706;;db2;;time;;sqlite;;time
+3707;;db2;;timestamp;;sqlite;;timestamp
+3708;;db2;;xml;;sqlite;;text
+3709;;db2;;blob;;sqlite;;blob
+3710;;db2;;float;;sqlite;;double
+3711;;db2;;boolean;;sqlite;;boolean
+3712;;db2;;char;;sqlite;;varchar
+3713;;db2;;dbclob;;sqlite;;text
+3714;;db2;;double precision;;sqlite;;double
+3715;;db2;;timestamp with time zone;;sqlite;;text
+3716;;kinetica;;wkt;;sqlite;;blob
+3717;;kinetica;;bytes;;sqlite;;blob
+3718;;kinetica;;float;;sqlite;;real
+3719;;kinetica;;boolean;;sqlite;;boolean
+3720;;kinetica;;double;;sqlite;;double
+3721;;kinetica;;decimal;;sqlite;;decimal
+3722;;kinetica;;string;;sqlite;;text
+3723;;kinetica;;char256;;sqlite;;text
+3724;;kinetica;;char128;;sqlite;;text
+3725;;kinetica;;char64;;sqlite;;text
+3726;;kinetica;;char32;;sqlite;;text
+3727;;kinetica;;char16;;sqlite;;text
+3728;;kinetica;;char8;;sqlite;;text
+3729;;kinetica;;char4;;sqlite;;text
+3730;;kinetica;;char2;;sqlite;;text
+3731;;kinetica;;char1;;sqlite;;text
+3732;;kinetica;;ipv4;;sqlite;;text
+3733;;kinetica;;time;;sqlite;;time
+3734;;kinetica;;long;;sqlite;;bigint
+3735;;kinetica;;ulong;;sqlite;;decimal
+3736;;kinetica;;timestamp;;sqlite;;timestamp
+3737;;kinetica;;int;;sqlite;;integer
+3738;;kinetica;;int16;;sqlite;;smallint
+3739;;kinetica;;int8;;sqlite;;smallint
+3740;;kinetica;;integer;;sqlite;;integer
+3741;;kinetica;;varchar;;sqlite;;varchar
+3742;;kinetica;;datetime;;sqlite;;timestamp
+3743;;kinetica;;date;;sqlite;;date
+3744;;kinetica;;uuid;;sqlite;;text
+3745;;kinetica;;double precision;;sqlite;;double
+3746;;kinetica;;geometry;;sqlite;;text
+3747;;kinetica;;VARCHAR;;sqlite;;varchar
+3748;;kinetica;;DATETIME;;sqlite;;timestamp
+3749;;kinetica;;INTEGER;;sqlite;;integer
+3750;;kinetica;;DOUBLE;;sqlite;;double
+3751;;kinetica;;DATE;;sqlite;;date
+3752;;kinetica;;BYTES;;sqlite;;blob
+3753;;kinetica;;UNSIGNED_BIGINT;;sqlite;;decimal
+3754;;mysql;;char;;sqlite;;varchar
+3755;;mysql;;varchar;;sqlite;;varchar
+3756;;mysql;;tinytext;;sqlite;;text
+3757;;mysql;;text;;sqlite;;text
+3758;;mysql;;mediumtext;;sqlite;;text
+3759;;mysql;;enum;;sqlite;;text
+3760;;mysql;;longtext;;sqlite;;text
+3761;;mysql;;set;;sqlite;;text
+3762;;mysql;;boolean;;sqlite;;boolean
+3763;;mysql;;geometry;;sqlite;;text
+3764;;mysql;;blob;;sqlite;;blob
+3765;;mysql;;year;;sqlite;;integer
+3766;;mysql;;tinyblob;;sqlite;;blob
+3767;;mysql;;mediumblob;;sqlite;;blob
+3768;;mysql;;bool;;sqlite;;boolean
+3769;;mysql;;point;;sqlite;;text
+3770;;mysql;;linestring;;sqlite;;text
+3771;;mysql;;polygon;;sqlite;;text
+3772;;mysql;;tinyint;;sqlite;;smallint
+3773;;mysql;;bit;;sqlite;;boolean
+3774;;mysql;;tinyint unsigned;;sqlite;;smallint
+3775;;mysql;;smallint;;sqlite;;smallint
+3776;;mysql;;smallint unsigned;;sqlite;;integer
+3777;;mysql;;mediumint;;sqlite;;integer
+3778;;mysql;;int unsigned;;sqlite;;bigint
+3779;;mysql;;mediumint unsigned;;sqlite;;integer
+3780;;mysql;;int;;sqlite;;integer
+3781;;mysql;;integer;;sqlite;;integer
+3782;;mysql;;bigint;;sqlite;;bigint
+3783;;mysql;;bigint unsigned;;sqlite;;decimal
+3784;;mysql;;float;;sqlite;;real
+3785;;mysql;;float unsigned;;sqlite;;real
+3786;;mysql;;double;;sqlite;;double
+3787;;mysql;;double precision;;sqlite;;double
+3788;;mysql;;decimal;;sqlite;;decimal
+3789;;mysql;;double unsigned;;sqlite;;double
+3790;;mysql;;date;;sqlite;;date
+3791;;mysql;;datetime;;sqlite;;timestamp
+3792;;mysql;;time;;sqlite;;time
+3793;;mysql;;binary;;sqlite;;blob
+3794;;mysql;;varbinary;;sqlite;;blob
+3795;;mysql;;timestamp;;sqlite;;timestamp
+3796;;mysql;;longblob;;sqlite;;blob
+3797;;mysql;;json;;sqlite;;text
+3798;;mysql;;dec;;sqlite;;decimal
+3799;;mysql;;numeric;;sqlite;;decimal
+3800;;oracle;;number;;sqlite;;decimal
+3801;;oracle;;float;;sqlite;;double
+3802;;oracle;;binary_float;;sqlite;;real
+3803;;oracle;;binary_double;;sqlite;;double
+3804;;oracle;;long;;sqlite;;text
+3805;;oracle;;char;;sqlite;;varchar
+3806;;oracle;;varchar2;;sqlite;;varchar
+3807;;oracle;;nchar;;sqlite;;varchar
+3808;;oracle;;nvarchar2;;sqlite;;varchar
+3809;;oracle;;clob;;sqlite;;text
+3810;;oracle;;nclob;;sqlite;;text
+3811;;oracle;;xmltype;;sqlite;;text
+3812;;oracle;;date;;sqlite;;timestamp
+3813;;oracle;;timestamp;;sqlite;;text
+3814;;oracle;;rowid;;sqlite;;text
+3815;;oracle;;blob;;sqlite;;blob
+3816;;oracle;;bfile;;sqlite;;text
+3817;;oracle;;long raw;;sqlite;;blob
+3818;;oracle;;interval year to month;;sqlite;;text
+3819;;oracle;;interval day to second;;sqlite;;text
+3820;;oracle;;raw;;sqlite;;blob
+3821;;oracle;;timestamp with time zone;;sqlite;;text
+3822;;oracle;;timestamp with local time zone;;sqlite;;text
+3823;;oracle;;json;;sqlite;;text
+3824;;oracle;;urowid;;sqlite;;text
+3825;;postgres;;character;;sqlite;;varchar
+3826;;postgres;;character varying;;sqlite;;varchar
+3827;;postgres;;cidr;;sqlite;;text
+3828;;postgres;;inet;;sqlite;;text
+3829;;postgres;;json;;sqlite;;text
+3830;;postgres;;macaddr;;sqlite;;text
+3831;;postgres;;macaddr8;;sqlite;;text
+3832;;postgres;;text;;sqlite;;text
+3833;;postgres;;uuid;;sqlite;;text
+3834;;postgres;;varchar;;sqlite;;varchar
+3835;;postgres;;boolean;;sqlite;;boolean
+3836;;postgres;;bool;;sqlite;;boolean
+3837;;postgres;;mpaa_rating;;sqlite;;text
+3838;;postgres;;_text;;sqlite;;text
+3839;;postgres;;tsvector;;sqlite;;text
+3840;;postgres;;bpchar;;sqlite;;varchar
+3841;;postgres;;interval;;sqlite;;text
+3842;;postgres;;txid_snapshot;;sqlite;;text
+3843;;postgres;;jsonb;;sqlite;;text
+3844;;postgres;;_numeric;;sqlite;;text
+3845;;postgres;;_interval;;sqlite;;text
+3846;;postgres;;bytea;;sqlite;;blob
+3847;;postgres;;bit;;sqlite;;text
+3848;;postgres;;bit varying;;sqlite;;text
+3849;;postgres;;int8;;sqlite;;bigint
+3850;;postgres;;smallint;;sqlite;;smallint
+3851;;postgres;;smallserial;;sqlite;;smallint
+3852;;postgres;;serial;;sqlite;;integer
+3853;;postgres;;integer;;sqlite;;integer
+3854;;postgres;;int;;sqlite;;integer
+3855;;postgres;;int4;;sqlite;;integer
+3856;;postgres;;year;;sqlite;;integer
+3857;;postgres;;int2;;sqlite;;smallint
+3858;;postgres;;bigint;;sqlite;;bigint
+3859;;postgres;;bigserial;;sqlite;;bigint
+3860;;postgres;;real;;sqlite;;real
+3861;;postgres;;money;;sqlite;;decimal
+3862;;postgres;;double precision;;sqlite;;double
+3863;;postgres;;numeric;;sqlite;;decimal
+3864;;postgres;;decimal;;sqlite;;decimal
+3865;;postgres;;date;;sqlite;;date
+3866;;postgres;;time;;sqlite;;time
+3867;;postgres;;float8;;sqlite;;double
+3868;;postgres;;timestamp;;sqlite;;timestamp
+3869;;postgres;;box;;sqlite;;text
+3870;;postgres;;circle;;sqlite;;text
+3871;;postgres;;polygon;;sqlite;;text
+3872;;postgres;;path;;sqlite;;text
+3873;;postgres;;line;;sqlite;;text
+3874;;postgres;;lseg;;sqlite;;text
+3875;;postgres;;xml;;sqlite;;text
+3876;;postgres;;tsquery;;sqlite;;text
+3877;;postgres;;timestamptz;;sqlite;;text
+3878;;postgres;;timetz;;sqlite;;text
+3879;;postgres;;varbit;;sqlite;;text
+3880;;postgres;;float4;;sqlite;;real
+3881;;postgres;;point;;sqlite;;text
+3882;;postgres;;_bool;;sqlite;;text
+3883;;postgres;;_bit;;sqlite;;text
+3884;;postgres;;_box;;sqlite;;text
+3885;;postgres;;_bpchar;;sqlite;;text
+3886;;postgres;;_bytea;;sqlite;;text
+3887;;postgres;;_char;;sqlite;;text
+3888;;postgres;;_cidr;;sqlite;;text
+3889;;postgres;;_circle;;sqlite;;text
+3890;;postgres;;_date;;sqlite;;text
+3891;;postgres;;_float4;;sqlite;;text
+3892;;postgres;;_float8;;sqlite;;text
+3893;;postgres;;_int2;;sqlite;;text
+3894;;postgres;;_int4;;sqlite;;text
+3895;;postgres;;_int8;;sqlite;;text
+3896;;postgres;;_json;;sqlite;;text
+3897;;postgres;;_jsonb;;sqlite;;text
+3898;;postgres;;_line;;sqlite;;text
+3899;;postgres;;_lseg;;sqlite;;text
+3900;;postgres;;_macaddr;;sqlite;;text
+3901;;postgres;;_macaddr8;;sqlite;;text
+3902;;postgres;;_money;;sqlite;;text
+3903;;postgres;;_pg_lsn;;sqlite;;text
+3904;;postgres;;_point;;sqlite;;text
+3905;;postgres;;_polygon;;sqlite;;text
+3906;;postgres;;_time;;sqlite;;text
+3907;;postgres;;_uuid;;sqlite;;text
+3908;;postgres;;_varbit;;sqlite;;text
+3909;;postgres;;_varchar;;sqlite;;text
+3910;;postgres;;_xml;;sqlite;;text
+3911;;postgres;;_timestamp;;sqlite;;text
+3912;;postgres;;_path;;sqlite;;text
+3913;;postgres;;_tsquery;;sqlite;;text
+3914;;postgres;;_tsvector;;sqlite;;text
+3915;;postgres;;_txid_snapshot;;sqlite;;text
+3916;;postgres;;char;;sqlite;;varchar
+3917;;postgres;;timestamp with time zone;;sqlite;;text
+3918;;postgres;;time with time zone;;sqlite;;text
+3919;;redshift;;date;;sqlite;;date
+3920;;redshift;;time;;sqlite;;time
+3921;;redshift;;timetz;;sqlite;;text
+3922;;redshift;;timestamptz;;sqlite;;text
+3923;;redshift;;timestamp;;sqlite;;timestamp
+3924;;redshift;;int4;;sqlite;;integer
+3925;;redshift;;int2;;sqlite;;smallint
+3926;;redshift;;int8;;sqlite;;bigint
+3927;;redshift;;numeric;;sqlite;;decimal
+3928;;redshift;;float4;;sqlite;;real
+3929;;redshift;;float8;;sqlite;;double
+3930;;redshift;;bool;;sqlite;;boolean
+3931;;redshift;;char;;sqlite;;varchar
+3932;;redshift;;varchar;;sqlite;;varchar
+3933;;redshift;;varbyte;;sqlite;;blob
+3934;;redshift;;intervaly2m;;sqlite;;varchar
+3935;;redshift;;intervald2s;;sqlite;;varchar
+3936;;redshift;;super;;sqlite;;text
+3937;;redshift;;geometry;;sqlite;;text
+3938;;redshift;;geography;;sqlite;;text
+3939;;redshift;;bpchar;;sqlite;;varchar
+3940;;redshift;;real;;sqlite;;real
+3941;;redshift;;double precision;;sqlite;;double
+3942;;redshift;;text;;sqlite;;text
+3943;;redshift;;varbinary;;sqlite;;blob
+3944;;redshift;;varchar(36);;sqlite;;varchar
+3945;;snowflake;;number;;sqlite;;decimal
+3946;;snowflake;;decimal;;sqlite;;decimal
+3947;;snowflake;;double;;sqlite;;double
+3948;;snowflake;;double precision;;sqlite;;double
+3949;;snowflake;;real;;sqlite;;real
+3950;;snowflake;;geometry;;sqlite;;text
+3951;;snowflake;;numeric;;sqlite;;decimal
+3952;;snowflake;;int;;sqlite;;integer
+3953;;snowflake;;integer;;sqlite;;integer
+3954;;snowflake;;bigint;;sqlite;;bigint
+3955;;snowflake;;smallint;;sqlite;;smallint
+3956;;snowflake;;tinyint;;sqlite;;smallint
+3957;;snowflake;;byteint;;sqlite;;smallint
+3958;;snowflake;;float;;sqlite;;double
+3959;;snowflake;;float4;;sqlite;;real
+3960;;snowflake;;float8;;sqlite;;double
+3961;;snowflake;;varchar;;sqlite;;varchar
+3962;;snowflake;;char;;sqlite;;varchar
+3963;;snowflake;;character;;sqlite;;varchar
+3964;;snowflake;;string;;sqlite;;text
+3965;;snowflake;;text;;sqlite;;text
+3966;;snowflake;;boolean;;sqlite;;boolean
+3967;;snowflake;;binary;;sqlite;;blob
+3968;;snowflake;;varbinary;;sqlite;;blob
+3969;;snowflake;;date;;sqlite;;date
+3970;;snowflake;;datetime;;sqlite;;timestamp
+3971;;snowflake;;time;;sqlite;;time
+3972;;snowflake;;timestamp;;sqlite;;timestamp
+3973;;snowflake;;timestampltz;;sqlite;;text
+3974;;snowflake;;timestampntz;;sqlite;;timestamp
+3975;;snowflake;;timestamptz;;sqlite;;text
+3976;;snowflake;;variant;;sqlite;;text
+3977;;snowflake;;object;;sqlite;;text
+3978;;snowflake;;array;;sqlite;;varchar
+3979;;snowflake;;geography;;sqlite;;text
+3980;;snowflake;;timestamp_ntz;;sqlite;;timestamp
+3981;;snowflake;;timestamp_ltz;;sqlite;;timestamp
+3982;;snowflake;;timestamp_tz;;sqlite;;text
+3983;;spanner;;bool;;sqlite;;boolean
+3984;;spanner;;int64;;sqlite;;bigint
+3985;;spanner;;float64;;sqlite;;double
+3986;;spanner;;numeric;;sqlite;;decimal
+3987;;spanner;;string;;sqlite;;varchar
+3988;;spanner;;bytes;;sqlite;;blob
+3989;;spanner;;date;;sqlite;;date
+3990;;spanner;;timestamp;;sqlite;;text
+3991;;spanner;;array;;sqlite;;varchar
+3992;;spanner;;struct;;sqlite;;varchar
+3993;;spanner;;json;;sqlite;;text
+3994;;sqlserver;;bigint;;sqlite;;bigint
+3995;;sqlserver;;bit;;sqlite;;boolean
+3996;;sqlserver;;decimal;;sqlite;;decimal
+3997;;sqlserver;;int;;sqlite;;integer
+3998;;sqlserver;;money;;sqlite;;decimal
+3999;;sqlserver;;numeric;;sqlite;;decimal
+4000;;sqlserver;;smallint;;sqlite;;smallint
+4001;;sqlserver;;smallmoney;;sqlite;;decimal
+4002;;sqlserver;;tinyint;;sqlite;;smallint
+4003;;sqlserver;;float;;sqlite;;double
+4004;;sqlserver;;real;;sqlite;;real
+4005;;sqlserver;;date;;sqlite;;date
+4006;;sqlserver;;datetime2;;sqlite;;timestamp
+4007;;sqlserver;;datetime;;sqlite;;timestamp
+4008;;sqlserver;;datetimeoffset;;sqlite;;text
+4009;;sqlserver;;smalldatetime;;sqlite;;timestamp
+4010;;sqlserver;;time;;sqlite;;time
+4011;;sqlserver;;char;;sqlite;;varchar
+4012;;sqlserver;;text;;sqlite;;text
+4013;;sqlserver;;varchar;;sqlite;;varchar
+4014;;sqlserver;;nchar;;sqlite;;varchar
+4015;;sqlserver;;ntext;;sqlite;;text
+4016;;sqlserver;;nvarchar;;sqlite;;varchar
+4017;;sqlserver;;binary;;sqlite;;blob
+4018;;sqlserver;;image;;sqlite;;blob
+4019;;sqlserver;;varbinary;;sqlite;;blob
+4020;;sqlserver;;cursor;;sqlite;;text
+4021;;sqlserver;;hierarchyid;;sqlite;;blob
+4022;;sqlserver;;sql_variant;;sqlite;;text
+4023;;sqlserver;;geometry;;sqlite;;text
+4024;;sqlserver;;table;;sqlite;;text
+4025;;sqlserver;;rowversion;;sqlite;;integer
+4026;;sqlserver;;uniqueidentifier;;sqlite;;text
+4027;;sqlserver;;geography;;sqlite;;text
+4028;;sqlserver;;xml;;sqlite;;text
+4029;;sqlserver;;int identity;;sqlite;;integer
+4030;;sqlserver;;timestamp;;sqlite;;timestamp
+4031;;sqlserver;;numeric(;;sqlite;;decimal
+4032;;sqlite;;integer;;bigquery;;int64
+4033;;sqlite;;integer;;db2;;bigint
+4034;;sqlite;;integer;;kinetica;;long
+4035;;sqlite;;integer;;mysql;;bigint
+4036;;sqlite;;integer;;oracle;;number
+4037;;sqlite;;integer;;postgres;;bigint
+4038;;sqlite;;integer;;redshift;;int8
+4039;;sqlite;;integer;;snowflake;;bigint
+4040;;sqlite;;integer;;spanner;;int64
+4041;;sqlite;;integer;;sqlserver;;bigint
+4042;;sqlite;;int;;bigquery;;int64
+4043;;sqlite;;int;;db2;;bigint
+4044;;sqlite;;int;;kinetica;;long
+4045;;sqlite;;int;;mysql;;bigint
+4046;;sqlite;;int;;oracle;;number
+4047;;sqlite;;int;;postgres;;bigint
+4048;;sqlite;;int;;redshift;;int8
+4049;;sqlite;;int;;snowflake;;bigint
+4050;;sqlite;;int;;spanner;;int64
+4051;;sqlite;;int;;sqlserver;;bigint
+4052;;sqlite;;bigint;;bigquery;;int64
+4053;;sqlite;;bigint;;db2;;bigint
+4054;;sqlite;;bigint;;kinetica;;long
+4055;;sqlite;;bigint;;mysql;;bigint
+4056;;sqlite;;bigint;;oracle;;number
+4057;;sqlite;;bigint;;postgres;;bigint
+4058;;sqlite;;bigint;;redshift;;int8
+4059;;sqlite;;bigint;;snowflake;;bigint
+4060;;sqlite;;bigint;;spanner;;int64
+4061;;sqlite;;bigint;;sqlserver;;bigint
+4062;;sqlite;;smallint;;bigquery;;int64
+4063;;sqlite;;smallint;;db2;;smallint
+4064;;sqlite;;smallint;;kinetica;;int16
+4065;;sqlite;;smallint;;mysql;;smallint
+4066;;sqlite;;smallint;;oracle;;number
+4067;;sqlite;;smallint;;postgres;;smallint
+4068;;sqlite;;smallint;;redshift;;int2
+4069;;sqlite;;smallint;;snowflake;;smallint
+4070;;sqlite;;smallint;;spanner;;int64
+4071;;sqlite;;smallint;;sqlserver;;smallint
+4072;;sqlite;;tinyint;;bigquery;;int64
+4073;;sqlite;;tinyint;;db2;;smallint
+4074;;sqlite;;tinyint;;kinetica;;int16
+4075;;sqlite;;tinyint;;mysql;;smallint
+4076;;sqlite;;tinyint;;oracle;;number
+4077;;sqlite;;tinyint;;postgres;;smallint
+4078;;sqlite;;tinyint;;redshift;;int2
+4079;;sqlite;;tinyint;;snowflake;;smallint
+4080;;sqlite;;tinyint;;spanner;;int64
+4081;;sqlite;;tinyint;;sqlserver;;smallint
+4082;;sqlite;;mediumint;;bigquery;;int64
+4083;;sqlite;;mediumint;;db2;;integer
+4084;;sqlite;;mediumint;;kinetica;;integer
+4085;;sqlite;;mediumint;;mysql;;int
+4086;;sqlite;;mediumint;;oracle;;number
+4087;;sqlite;;mediumint;;postgres;;integer
+4088;;sqlite;;mediumint;;redshift;;int4
+4089;;sqlite;;mediumint;;snowflake;;integer
+4090;;sqlite;;mediumint;;spanner;;int64
+4091;;sqlite;;mediumint;;sqlserver;;int
+4092;;sqlite;;int2;;bigquery;;int64
+4093;;sqlite;;int2;;db2;;smallint
+4094;;sqlite;;int2;;kinetica;;int16
+4095;;sqlite;;int2;;mysql;;smallint
+4096;;sqlite;;int2;;oracle;;number
+4097;;sqlite;;int2;;postgres;;smallint
+4098;;sqlite;;int2;;redshift;;int2
+4099;;sqlite;;int2;;snowflake;;smallint
+4100;;sqlite;;int2;;spanner;;int64
+4101;;sqlite;;int2;;sqlserver;;smallint
+4102;;sqlite;;int8;;bigquery;;int64
+4103;;sqlite;;int8;;db2;;bigint
+4104;;sqlite;;int8;;kinetica;;long
+4105;;sqlite;;int8;;mysql;;bigint
+4106;;sqlite;;int8;;oracle;;number
+4107;;sqlite;;int8;;postgres;;bigint
+4108;;sqlite;;int8;;redshift;;int8
+4109;;sqlite;;int8;;snowflake;;bigint
+4110;;sqlite;;int8;;spanner;;int64
+4111;;sqlite;;int8;;sqlserver;;bigint
+4112;;sqlite;;unsigned big int;;bigquery;;numeric
+4113;;sqlite;;unsigned big int;;db2;;decimal
+4114;;sqlite;;unsigned big int;;kinetica;;decimal
+4115;;sqlite;;unsigned big int;;mysql;;numeric
+4116;;sqlite;;unsigned big int;;oracle;;number
+4117;;sqlite;;unsigned big int;;postgres;;numeric
+4118;;sqlite;;unsigned big int;;redshift;;numeric
+4119;;sqlite;;unsigned big int;;snowflake;;numeric
+4120;;sqlite;;unsigned big int;;spanner;;numeric
+4121;;sqlite;;unsigned big int;;sqlserver;;numeric
+4122;;sqlite;;boolean;;bigquery;;bool
+4123;;sqlite;;boolean;;db2;;char
+4124;;sqlite;;boolean;;kinetica;;string
+4125;;sqlite;;boolean;;mysql;;bool
+4126;;sqlite;;boolean;;oracle;;char
+4127;;sqlite;;boolean;;postgres;;boolean
+4128;;sqlite;;boolean;;redshift;;boolean
+4129;;sqlite;;boolean;;snowflake;;boolean
+4130;;sqlite;;boolean;;spanner;;bool
+4131;;sqlite;;boolean;;sqlserver;;bit
+4132;;sqlite;;text;;bigquery;;string
+4133;;sqlite;;text;;db2;;clob
+4134;;sqlite;;text;;kinetica;;string
+4135;;sqlite;;text;;mysql;;text
+4136;;sqlite;;text;;oracle;;clob
+4137;;sqlite;;text;;postgres;;text
+4138;;sqlite;;text;;redshift;;varchar
+4139;;sqlite;;text;;snowflake;;text
+4140;;sqlite;;text;;spanner;;string
+4141;;sqlite;;text;;sqlserver;;varchar
+4142;;sqlite;;clob;;bigquery;;string
+4143;;sqlite;;clob;;db2;;clob
+4144;;sqlite;;clob;;kinetica;;string
+4145;;sqlite;;clob;;mysql;;text
+4146;;sqlite;;clob;;oracle;;clob
+4147;;sqlite;;clob;;postgres;;text
+4148;;sqlite;;clob;;redshift;;varchar
+4149;;sqlite;;clob;;snowflake;;text
+4150;;sqlite;;clob;;spanner;;string
+4151;;sqlite;;clob;;sqlserver;;varchar
+4152;;sqlite;;varchar;;bigquery;;string
+4153;;sqlite;;varchar;;db2;;varchar
+4154;;sqlite;;varchar;;kinetica;;string
+4155;;sqlite;;varchar;;mysql;;varchar
+4156;;sqlite;;varchar;;oracle;;varchar2
+4157;;sqlite;;varchar;;postgres;;varchar
+4158;;sqlite;;varchar;;redshift;;varchar
+4159;;sqlite;;varchar;;snowflake;;varchar
+4160;;sqlite;;varchar;;spanner;;string
+4161;;sqlite;;varchar;;sqlserver;;varchar
+4162;;sqlite;;char;;bigquery;;string
+4163;;sqlite;;char;;db2;;char
+4164;;sqlite;;char;;kinetica;;char
+4165;;sqlite;;char;;mysql;;char
+4166;;sqlite;;char;;oracle;;char
+4167;;sqlite;;char;;postgres;;char
+4168;;sqlite;;char;;redshift;;char
+4169;;sqlite;;char;;snowflake;;char
+4170;;sqlite;;char;;spanner;;string
+4171;;sqlite;;char;;sqlserver;;char
+4172;;sqlite;;character;;bigquery;;string
+4173;;sqlite;;character;;db2;;char
+4174;;sqlite;;character;;kinetica;;char
+4175;;sqlite;;character;;mysql;;char
+4176;;sqlite;;character;;oracle;;char
+4177;;sqlite;;character;;postgres;;char
+4178;;sqlite;;character;;redshift;;char
+4179;;sqlite;;character;;snowflake;;char
+4180;;sqlite;;character;;spanner;;string
+4181;;sqlite;;character;;sqlserver;;char
+4182;;sqlite;;nvarchar;;bigquery;;string
+4183;;sqlite;;nvarchar;;db2;;varchar
+4184;;sqlite;;nvarchar;;kinetica;;string
+4185;;sqlite;;nvarchar;;mysql;;varchar
+4186;;sqlite;;nvarchar;;oracle;;varchar2
+4187;;sqlite;;nvarchar;;postgres;;varchar
+4188;;sqlite;;nvarchar;;redshift;;varchar
+4189;;sqlite;;nvarchar;;snowflake;;varchar
+4190;;sqlite;;nvarchar;;spanner;;string
+4191;;sqlite;;nvarchar;;sqlserver;;varchar
+4192;;sqlite;;nchar;;bigquery;;string
+4193;;sqlite;;nchar;;db2;;char
+4194;;sqlite;;nchar;;kinetica;;char
+4195;;sqlite;;nchar;;mysql;;char
+4196;;sqlite;;nchar;;oracle;;char
+4197;;sqlite;;nchar;;postgres;;char
+4198;;sqlite;;nchar;;redshift;;char
+4199;;sqlite;;nchar;;snowflake;;char
+4200;;sqlite;;nchar;;spanner;;string
+4201;;sqlite;;nchar;;sqlserver;;char
+4202;;sqlite;;varying character;;bigquery;;string
+4203;;sqlite;;varying character;;db2;;varchar
+4204;;sqlite;;varying character;;kinetica;;string
+4205;;sqlite;;varying character;;mysql;;varchar
+4206;;sqlite;;varying character;;oracle;;varchar2
+4207;;sqlite;;varying character;;postgres;;varchar
+4208;;sqlite;;varying character;;redshift;;varchar
+4209;;sqlite;;varying character;;snowflake;;varchar
+4210;;sqlite;;varying character;;spanner;;string
+4211;;sqlite;;varying character;;sqlserver;;varchar
+4212;;sqlite;;native character;;bigquery;;string
+4213;;sqlite;;native character;;db2;;char
+4214;;sqlite;;native character;;kinetica;;char
+4215;;sqlite;;native character;;mysql;;char
+4216;;sqlite;;native character;;oracle;;char
+4217;;sqlite;;native character;;postgres;;char
+4218;;sqlite;;native character;;redshift;;char
+4219;;sqlite;;native character;;snowflake;;char
+4220;;sqlite;;native character;;spanner;;string
+4221;;sqlite;;native character;;sqlserver;;char
+4222;;sqlite;;real;;bigquery;;float64
+4223;;sqlite;;real;;db2;;double
+4224;;sqlite;;real;;kinetica;;double
+4225;;sqlite;;real;;mysql;;double precision
+4226;;sqlite;;real;;oracle;;binary_double
+4227;;sqlite;;real;;postgres;;double precision
+4228;;sqlite;;real;;redshift;;double precision
+4229;;sqlite;;real;;snowflake;;double precision
+4230;;sqlite;;real;;spanner;;float64
+4231;;sqlite;;real;;sqlserver;;float
+4232;;sqlite;;double;;bigquery;;float64
+4233;;sqlite;;double;;db2;;double
+4234;;sqlite;;double;;kinetica;;double
+4235;;sqlite;;double;;mysql;;double precision
+4236;;sqlite;;double;;oracle;;binary_double
+4237;;sqlite;;double;;postgres;;double precision
+4238;;sqlite;;double;;redshift;;double precision
+4239;;sqlite;;double;;snowflake;;double precision
+4240;;sqlite;;double;;spanner;;float64
+4241;;sqlite;;double;;sqlserver;;float
+4242;;sqlite;;double precision;;bigquery;;float64
+4243;;sqlite;;double precision;;db2;;double
+4244;;sqlite;;double precision;;kinetica;;double
+4245;;sqlite;;double precision;;mysql;;double precision
+4246;;sqlite;;double precision;;oracle;;binary_double
+4247;;sqlite;;double precision;;postgres;;double precision
+4248;;sqlite;;double precision;;redshift;;double precision
+4249;;sqlite;;double precision;;snowflake;;double precision
+4250;;sqlite;;double precision;;spanner;;float64
+4251;;sqlite;;double precision;;sqlserver;;float
+4252;;sqlite;;float;;bigquery;;float64
+4253;;sqlite;;float;;db2;;double
+4254;;sqlite;;float;;kinetica;;double
+4255;;sqlite;;float;;mysql;;double precision
+4256;;sqlite;;float;;oracle;;binary_double
+4257;;sqlite;;float;;postgres;;double precision
+4258;;sqlite;;float;;redshift;;double precision
+4259;;sqlite;;float;;snowflake;;double precision
+4260;;sqlite;;float;;spanner;;float64
+4261;;sqlite;;float;;sqlserver;;float
+4262;;sqlite;;numeric;;bigquery;;numeric
+4263;;sqlite;;numeric;;db2;;decimal
+4264;;sqlite;;numeric;;kinetica;;decimal
+4265;;sqlite;;numeric;;mysql;;numeric
+4266;;sqlite;;numeric;;oracle;;number
+4267;;sqlite;;numeric;;postgres;;numeric
+4268;;sqlite;;numeric;;redshift;;numeric
+4269;;sqlite;;numeric;;snowflake;;numeric
+4270;;sqlite;;numeric;;spanner;;numeric
+4271;;sqlite;;numeric;;sqlserver;;numeric
+4272;;sqlite;;decimal;;bigquery;;numeric
+4273;;sqlite;;decimal;;db2;;decimal
+4274;;sqlite;;decimal;;kinetica;;decimal
+4275;;sqlite;;decimal;;mysql;;numeric
+4276;;sqlite;;decimal;;oracle;;number
+4277;;sqlite;;decimal;;postgres;;numeric
+4278;;sqlite;;decimal;;redshift;;numeric
+4279;;sqlite;;decimal;;snowflake;;numeric
+4280;;sqlite;;decimal;;spanner;;numeric
+4281;;sqlite;;decimal;;sqlserver;;numeric
+4282;;sqlite;;date;;bigquery;;date
+4283;;sqlite;;date;;db2;;date
+4284;;sqlite;;date;;kinetica;;date
+4285;;sqlite;;date;;mysql;;date
+4286;;sqlite;;date;;oracle;;date
+4287;;sqlite;;date;;postgres;;date
+4288;;sqlite;;date;;redshift;;date
+4289;;sqlite;;date;;snowflake;;date
+4290;;sqlite;;date;;spanner;;timestamp
+4291;;sqlite;;date;;sqlserver;;date
+4292;;sqlite;;datetime;;bigquery;;timestamp
+4293;;sqlite;;datetime;;db2;;timestamp
+4294;;sqlite;;datetime;;kinetica;;datetime
+4295;;sqlite;;datetime;;mysql;;timestamp
+4296;;sqlite;;datetime;;oracle;;timestamp
+4297;;sqlite;;datetime;;postgres;;timestamp
+4298;;sqlite;;datetime;;redshift;;timestamp
+4299;;sqlite;;datetime;;snowflake;;timestamp
+4300;;sqlite;;datetime;;spanner;;timestamp
+4301;;sqlite;;datetime;;sqlserver;;datetime2
+4302;;sqlite;;timestamp;;bigquery;;timestamp
+4303;;sqlite;;timestamp;;db2;;timestamp
+4304;;sqlite;;timestamp;;kinetica;;datetime
+4305;;sqlite;;timestamp;;mysql;;timestamp
+4306;;sqlite;;timestamp;;oracle;;timestamp
+4307;;sqlite;;timestamp;;postgres;;timestamp
+4308;;sqlite;;timestamp;;redshift;;timestamp
+4309;;sqlite;;timestamp;;snowflake;;timestamp
+4310;;sqlite;;timestamp;;spanner;;timestamp
+4311;;sqlite;;timestamp;;sqlserver;;datetime2
+4312;;sqlite;;time;;bigquery;;time
+4313;;sqlite;;time;;db2;;time
+4314;;sqlite;;time;;kinetica;;time
+4315;;sqlite;;time;;mysql;;time
+4316;;sqlite;;time;;oracle;;date
+4317;;sqlite;;time;;postgres;;time
+4318;;sqlite;;time;;redshift;;time
+4319;;sqlite;;time;;snowflake;;time
+4320;;sqlite;;time;;spanner;;string
+4321;;sqlite;;time;;sqlserver;;time
+4322;;sqlite;;blob;;bigquery;;bytes
+4323;;sqlite;;blob;;db2;;blob
+4324;;sqlite;;blob;;kinetica;;bytes
+4325;;sqlite;;blob;;mysql;;longblob
+4326;;sqlite;;blob;;oracle;;blob
+4327;;sqlite;;blob;;postgres;;bytea
+4328;;sqlite;;blob;;redshift;;varbyte
+4329;;sqlite;;blob;;snowflake;;varbinary
+4330;;sqlite;;blob;;spanner;;bytes
+4331;;sqlite;;blob;;sqlserver;;varbinary
+4332;;sqlite;;json;;bigquery;;json
+4333;;sqlite;;json;;db2;;clob
+4334;;sqlite;;json;;kinetica;;string
+4335;;sqlite;;json;;mysql;;json
+4336;;sqlite;;json;;oracle;;clob
+4337;;sqlite;;json;;postgres;;json
+4338;;sqlite;;json;;redshift;;super
+4339;;sqlite;;json;;snowflake;;variant
+4340;;sqlite;;json;;spanner;;json
+4341;;sqlite;;json;;sqlserver;;text
+4342;;duckdb;;boolean;;sqlite;;boolean
+4343;;duckdb;;tinyint;;sqlite;;smallint
+4344;;duckdb;;smallint;;sqlite;;smallint
+4345;;duckdb;;integer;;sqlite;;integer
+4346;;duckdb;;bigint;;sqlite;;bigint
+4347;;duckdb;;hugeint;;sqlite;;decimal
+4348;;duckdb;;utinyint;;sqlite;;smallint
+4349;;duckdb;;usmallint;;sqlite;;integer
+4350;;duckdb;;uinteger;;sqlite;;bigint
+4351;;duckdb;;ubigint;;sqlite;;decimal
+4352;;duckdb;;uhugeint;;sqlite;;decimal
+4353;;duckdb;;float;;sqlite;;real
+4354;;duckdb;;double;;sqlite;;double
+4355;;duckdb;;decimal;;sqlite;;decimal
+4356;;duckdb;;bignum;;sqlite;;decimal
+4357;;duckdb;;varchar;;sqlite;;varchar
+4358;;duckdb;;blob;;sqlite;;blob
+4359;;duckdb;;date;;sqlite;;date
+4360;;duckdb;;time;;sqlite;;time
+4361;;duckdb;;time with time zone;;sqlite;;text
+4362;;duckdb;;timestamp;;sqlite;;timestamp
+4363;;duckdb;;timestamp_s;;sqlite;;timestamp
+4364;;duckdb;;timestamp_ms;;sqlite;;timestamp
+4365;;duckdb;;timestamp_ns;;sqlite;;timestamp
+4366;;duckdb;;timestamp with time zone;;sqlite;;text
+4367;;duckdb;;interval;;sqlite;;text
+4368;;duckdb;;uuid;;sqlite;;text
+4369;;duckdb;;json;;sqlite;;text
+4370;;duckdb;;bit;;sqlite;;text
+4371;;duckdb;;enum;;sqlite;;varchar
+4372;;duckdb;;struct;;sqlite;;text
+4373;;duckdb;;map;;sqlite;;text
+4374;;duckdb;;list;;sqlite;;text
+4375;;duckdb;;array;;sqlite;;text
+4376;;duckdb;;union;;sqlite;;text
+4377;;sqlite;;integer;;duckdb;;bigint
+4378;;sqlite;;int;;duckdb;;bigint
+4379;;sqlite;;bigint;;duckdb;;bigint
+4380;;sqlite;;smallint;;duckdb;;smallint
+4381;;sqlite;;tinyint;;duckdb;;smallint
+4382;;sqlite;;mediumint;;duckdb;;integer
+4383;;sqlite;;int2;;duckdb;;smallint
+4384;;sqlite;;int8;;duckdb;;bigint
+4385;;sqlite;;unsigned big int;;duckdb;;decimal
+4386;;sqlite;;boolean;;duckdb;;boolean
+4387;;sqlite;;text;;duckdb;;varchar
+4388;;sqlite;;clob;;duckdb;;varchar
+4389;;sqlite;;varchar;;duckdb;;varchar
+4390;;sqlite;;char;;duckdb;;varchar
+4391;;sqlite;;character;;duckdb;;varchar
+4392;;sqlite;;nvarchar;;duckdb;;varchar
+4393;;sqlite;;nchar;;duckdb;;varchar
+4394;;sqlite;;varying character;;duckdb;;varchar
+4395;;sqlite;;native character;;duckdb;;varchar
+4396;;sqlite;;real;;duckdb;;double
+4397;;sqlite;;double;;duckdb;;double
+4398;;sqlite;;double precision;;duckdb;;double
+4399;;sqlite;;float;;duckdb;;double
+4400;;sqlite;;numeric;;duckdb;;decimal
+4401;;sqlite;;decimal;;duckdb;;decimal
+4402;;sqlite;;date;;duckdb;;date
+4403;;sqlite;;datetime;;duckdb;;timestamp
+4404;;sqlite;;timestamp;;duckdb;;timestamp
+4405;;sqlite;;time;;duckdb;;time
+4406;;sqlite;;blob;;duckdb;;blob
+4407;;sqlite;;json;;duckdb;;json

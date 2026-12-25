@@ -2,18 +2,19 @@ package com.adaptivescale.rosetta.ddl.targets.db2.decorators;
 
 import com.adaptivescale.rosetta.common.models.Column;
 import com.adaptivescale.rosetta.ddl.targets.ColumnDataTypeName;
-
-import static com.adaptivescale.rosetta.ddl.targets.db2.Constants.PRECISION_DEFAULTS;
-import static com.adaptivescale.rosetta.ddl.targets.db2.Constants.PRECISION_TYPES;
+import com.adaptivescale.rosetta.ddl.targets.SizedTypeName;
 
 public class DB2ColumnTypeName implements ColumnDataTypeName {
+
+    private static final SizedTypeName SIZES = new SizedTypeName()
+            // DECIMAL without a size is DECIMAL(5,0) in DB2; a source without limits gets a wide one.
+            .decimal(31, 31, "(31,15)", "decimal", "numeric", "dec")
+            .length(32672, "", "varchar", "char varying", "character varying", "varbinary")
+            .length(255, "", "char", "character", "binary")
+            .length(53, "", "float");
+
     @Override
     public String nameForColumn(Column column) {
-        StringBuilder builder = new StringBuilder();
-        builder.append(ColumnDataTypeName.super.nameForColumn(column));
-        if ( !PRECISION_DEFAULTS.contains(column.getPrecision()) && PRECISION_TYPES.contains(column.getTypeName().toLowerCase())) {
-            builder.append("(").append(column.getPrecision()).append(")");
-        }
-        return builder.toString();
+        return SIZES.nameForColumn(column);
     }
 }

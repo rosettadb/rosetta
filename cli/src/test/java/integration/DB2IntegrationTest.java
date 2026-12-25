@@ -17,10 +17,11 @@ import com.adataptivescale.rosetta.source.core.SourceGeneratorFactory;
 import org.junit.ClassRule;
 import org.junit.Ignore;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.testcontainers.containers.Db2Container;
 import org.testcontainers.containers.JdbcDatabaseContainer;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.shaded.com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -31,8 +32,9 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 
-@Ignore
-@Disabled
+// The DB2 image only exists for Intel processors, is several gigabytes and takes minutes to start,
+// so this test runs only when asked for: set ROSETTA_TEST_DB2=true.
+@EnabledIfEnvironmentVariable(named = "ROSETTA_TEST_DB2", matches = "true")
 @Testcontainers
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class DB2IntegrationTest {

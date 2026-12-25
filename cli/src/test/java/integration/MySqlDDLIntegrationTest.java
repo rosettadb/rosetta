@@ -21,7 +21,7 @@ import org.junit.jupiter.api.*;
 import org.testcontainers.containers.JdbcDatabaseContainer;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.shaded.com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.testcontainers.utility.DockerImageName;
 
 import java.sql.Connection;
@@ -33,8 +33,6 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 
-@Ignore
-@Disabled
 @Testcontainers
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class MySqlDDLIntegrationTest {
@@ -232,8 +230,6 @@ public class MySqlDDLIntegrationTest {
     @Test
     @DisplayName("Test apply changes")
     @Order(3)
-    @Ignore
-    @Disabled
     void testApply() throws Exception {
         Database sourceModel = getDatabaseModel(mySQLContainer);
         ObjectMapper objectMapper = new ObjectMapper();

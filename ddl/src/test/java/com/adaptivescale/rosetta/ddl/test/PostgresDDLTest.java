@@ -58,14 +58,14 @@ public class PostgresDDLTest {
     @Test
     public void addColumnWithForeignKey() throws IOException {
         String ddl = generateDDL("add_column_with_foreign_key");
-        Assertions.assertEquals("ALTER TABLE \"PLAYER\" ADD COLUMN \"POSITION_ID\" numeric;\n" +
+        Assertions.assertEquals("ALTER TABLE \"PLAYER\" ADD COLUMN \"POSITION_ID\" numeric(38);\n" +
                 "ALTER TABLE \"FBAL\".\"PLAYER\" ADD CONSTRAINT PLAYER_FK FOREIGN KEY (\"POSITION_ID\") REFERENCES \"FBAL\".\"Position\"(\"ID\") ON DELETE NO ACTION;\n", ddl.replaceAll("(?m)^[ \t]*\r?\n", ""));
     }
 
     @Test
     public void addColumnAsPrimaryKey() throws IOException {
         String ddl = generateDDL("add_column_as_primary_key");
-        Assertions.assertEquals("ALTER TABLE \"PLAYER\" ADD COLUMN \"ID\" numeric NOT NULL ;\n" +
+        Assertions.assertEquals("ALTER TABLE \"PLAYER\" ADD COLUMN \"ID\" numeric(38) NOT NULL ;\n" +
                 "ALTER TABLE \"PLAYER\" ADD PRIMARY KEY (\"ID\");\n", ddl.replaceAll("(?m)^[ \t]*\r?\n", ""));
     }
 
@@ -200,14 +200,14 @@ public class PostgresDDLTest {
     @Test
     public void addColumnWithForeignKeyWithSchema() throws IOException {
         String ddl = generateDDL("add_column_with_foreign_key_with_schema");
-        Assertions.assertEquals("ALTER TABLE \"TEST\".\"PLAYER\" ADD COLUMN \"POSITION_ID\" numeric;\n" +
+        Assertions.assertEquals("ALTER TABLE \"TEST\".\"PLAYER\" ADD COLUMN \"POSITION_ID\" numeric(38);\n" +
                 "ALTER TABLE \"TEST\".\"PLAYER\" ADD CONSTRAINT PLAYER_FK FOREIGN KEY (\"POSITION_ID\") REFERENCES \"TEST\".\"Position\"(\"ID\") ON DELETE NO ACTION;\n", ddl.replaceAll("(?m)^[ \t]*\r?\n", ""));
     }
 
     @Test
     public void addColumnAsPrimaryKeyWithSchema() throws IOException {
         String ddl = generateDDL("add_column_as_primary_key_with_schema");
-        Assertions.assertEquals("ALTER TABLE \"TEST\".\"PLAYER\" ADD COLUMN \"ID\" numeric NOT NULL ;\n" +
+        Assertions.assertEquals("ALTER TABLE \"TEST\".\"PLAYER\" ADD COLUMN \"ID\" numeric(38) NOT NULL ;\n" +
                 "ALTER TABLE \"TEST\".\"PLAYER\" ADD PRIMARY KEY (\"ID\");\n", ddl.replaceAll("(?m)^[ \t]*\r?\n", ""));
     }
 

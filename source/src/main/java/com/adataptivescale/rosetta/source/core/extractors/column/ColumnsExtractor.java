@@ -25,6 +25,7 @@ import com.adataptivescale.rosetta.source.core.interfaces.ColumnExtractor;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.SQLFeatureNotSupportedException;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -79,7 +80,14 @@ public class ColumnsExtractor implements ColumnExtractor<java.sql.Connection, Co
     }
 
     private Map<String, List<ForeignKey>> extractForeignKeys(java.sql.Connection connection, Table table) throws SQLException {
-        ResultSet exportedKeys = connection.getMetaData().getImportedKeys(this.connection.getDatabaseName(), table.getSchema(), table.getName());
+        ResultSet exportedKeys;
+        try {
+            exportedKeys = connection.getMetaData().getImportedKeys(this.connection.getDatabaseName(), table.getSchema(), table.getName());
+        } catch (SQLFeatureNotSupportedException e) {
+            // The driver has no foreign key metadata (Kinetica 7.2 says so explicitly).
+            // Extractors for such databases read the foreign keys their own way.
+            return new HashMap<>();
+        }
         Map<String, Set<ForeignKey>> result = new HashMap<>();
 
         while (exportedKeys.next()) {
@@ -125,7 +133,11 @@ public class ColumnsExtractor implements ColumnExtractor<java.sql.Connection, Co
     }
 
     private Map<String, List<Index>> extractIndices(java.sql.Connection connection, Table table) throws SQLException {
-        ResultSet exportedKeys = connection.getMetaData().getIndexInfo(this.connection.getDatabaseName(), table.getSchema(), table.getName(), false, false);
+        // The last argument asks for approximate figures. Asking for exact ones makes the Oracle
+        // and SQL Server drivers recompute the statistics of every table that is read, which
+        // changes the database being extracted, needs extra rights, and fails on Oracle for
+        // tables with lower case names. Only the index definitions are needed here.
+        ResultSet exportedKeys = connection.getMetaData().getIndexInfo(this.connection.getDatabaseName(), table.getSchema(), table.getName(), false, true);
         Map<String, List<Index>> result = new HashMap<>();
         Map<String, Index> indicesMappedByName = new HashMap<>();
 

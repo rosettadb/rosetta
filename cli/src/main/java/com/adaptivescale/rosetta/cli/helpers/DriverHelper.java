@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.DirectoryStream;
@@ -101,12 +102,16 @@ public class DriverHelper {
             URL url = new URL(driverInfo.getLink());
             // Get the file name from the URL
             String fileName = driverInfo.getLink().substring(driverInfo.getLink().lastIndexOf('/') + 1);
-            // Construct the destination path
+            boolean isZip = fileName.endsWith(".zip");
+            // A plain jar is one driver and goes straight into the drivers folder.
+            // A zip holds a driver made of several jars; they are kept together in a subfolder
+            // of their own, because each jar or subfolder in the drivers folder is loaded as one driver.
             Path destination = rosettaPath.resolve(fileName);
+            Path zipFolder = rosettaPath.resolve(fileName.substring(0, fileName.length() - (isZip ? ".zip".length() : 0)));
 
-            // Check if the file already exists
-            if (Files.exists(destination)) {
-                System.out.println("Driver already exists: " + destination.toAbsolutePath());
+            // Check if the driver already exists
+            if (Files.exists(isZip ? zipFolder : destination)) {
+                System.out.println("Driver already exists: " + (isZip ? zipFolder : destination).toAbsolutePath());
                 return;
             }
 
@@ -116,15 +121,17 @@ public class DriverHelper {
             }
 
             // Download the driver file and save it to the specified directory
-            Files.copy(url.openStream(), destination);
+            try (InputStream download = url.openStream()) {
+                Files.copy(download, destination);
+            }
             System.out.println("Driver downloaded successfully: " + destination.toAbsolutePath());
 
             // If the downloaded file is a zip file, unzip it
-            if (fileName.endsWith(".zip")) {
-                unzipFile(destination, rosettaPath);
+            if (isZip) {
+                unzipFile(destination, zipFolder);
                 // Delete the zip file after extraction
                 Files.delete(destination);
-                System.out.println("Zip file extracted and deleted: " + destination.toAbsolutePath());
+                System.out.println("Zip file extracted to: " + zipFolder.toAbsolutePath());
             }
 
         } catch (Exception e) {
@@ -145,7 +152,10 @@ public class DriverHelper {
             Enumeration<? extends ZipEntry> entries = zipFile.entries();
             while (entries.hasMoreElements()) {
                 ZipEntry entry = entries.nextElement();
-                Path entryDestination = destDir.resolve(entry.getName());
+                Path entryDestination = destDir.resolve(entry.getName()).normalize();
+                if (!entryDestination.startsWith(destDir)) {
+                    throw new IOException("The zip file contains an entry outside its own folder: " + entry.getName());
+                }
                 if (entry.isDirectory()) {
                     Files.createDirectories(entryDestination);
                 } else {
@@ -210,6 +220,31 @@ public class DriverHelper {
      * @return Path to the drivers directory
      * @throws RuntimeException if no valid directory is found
      */
+    /**
+     * The drivers directory when one exists, without failing when there is none
+     * (the CLI can run without drivers, for example for 'init' or '--help').
+     *
+     * @return the directory, or null
+     */
+    public static Path findDriverDirectory() {
+        try {
+            String rosettaDriversPath = System.getenv("ROSETTA_DRIVERS");
+            Path directory;
+            if (rosettaDriversPath != null && !rosettaDriversPath.isBlank()) {
+                directory = Paths.get(rosettaDriversPath.replaceAll("/\\*$", "").replaceAll("/$", ""));
+            } else {
+                Path jarPath = Paths.get(DriverHelper.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+                if (jarPath.getParent() == null || jarPath.getParent().getParent() == null) {
+                    return null;
+                }
+                directory = jarPath.getParent().getParent().resolve("drivers");
+            }
+            return Files.isDirectory(directory) ? directory : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private static Path resolveDriverDirectory() {
         // Attempt to get the ROSETTA_DRIVERS environment variable
         String rosettaDriversPath = System.getenv("ROSETTA_DRIVERS");

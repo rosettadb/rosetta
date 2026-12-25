@@ -27,7 +27,7 @@ public class SourceGeneratorFactory {
         Optional<Class<?>> columnExtractorModule = ModuleLoader.loadModuleByAnnotationClassValues(
                 ColumnsExtractor.class.getPackageName(), RosettaModuleTypes.COLUMN_EXTRACTOR, connection.getDbType());
         if(columnExtractorModule.isEmpty()) {
-            log.warn("Columns extractor not supported for database type: {} falling back to default. ", connection.getDbType());
+            log.debug("No specific columns extractor for database type: {}, using the default.", connection.getDbType());
             return new ColumnsExtractor(connection);
         }
         try {
@@ -42,7 +42,7 @@ public class SourceGeneratorFactory {
         Optional<Class<?>> tableExtractorModule = ModuleLoader.loadModuleByAnnotationClassValues(
                 DefaultTablesExtractor.class.getPackageName(), RosettaModuleTypes.TABLE_EXTRACTOR, connection.getDbType());
         if(tableExtractorModule.isEmpty()) {
-            log.warn("Table extractor not supported for database type: {} falling back to default.", connection.getDbType());
+            log.debug("No specific table extractor for database type: {}, using the default.", connection.getDbType());
             return new DefaultTablesExtractor();
         }
         try {
@@ -56,7 +56,7 @@ public class SourceGeneratorFactory {
         Optional<Class<?>> viewExtractorModule = ModuleLoader.loadModuleByAnnotationClassValues(
                 DefaultViewExtractor.class.getPackageName(), RosettaModuleTypes.VIEW_EXTRACTOR, connection.getDbType());
         if(viewExtractorModule.isEmpty()) {
-            log.warn("View extractor not supported for database type: {} falling back to default.", connection.getDbType());
+            log.debug("No specific view extractor for database type: {}, using the default.", connection.getDbType());
             return new DefaultViewExtractor();
         }
         try {

@@ -1,0 +1,49 @@
+<configuration>
+  <!-- This file has its own name on purpose: driver jars in the drivers folder may contain a
+       logback.xml of their own. Main points Logback at this file explicitly. -->
+  <statusListener class="ch.qos.logback.core.status.NopStatusListener" />
+
+  <!-- Normal output: the message only. -->
+  <appender name="PLAIN" class="ch.qos.logback.core.ConsoleAppender">
+    <filter class="ch.qos.logback.classic.filter.LevelFilter">
+      <level>INFO</level>
+      <onMatch>ACCEPT</onMatch>
+      <onMismatch>DENY</onMismatch>
+    </filter>
+    <encoder>
+      <pattern>%msg%n</pattern>
+    </encoder>
+  </appender>
+
+  <!-- Warnings and errors: prefixed with their level. -->
+  <appender name="PROBLEMS" class="ch.qos.logback.core.ConsoleAppender">
+    <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+      <level>WARN</level>
+    </filter>
+    <encoder>
+      <pattern>%level: %msg%n%ex{short}</pattern>
+    </encoder>
+  </appender>
+
+  <!-- Extra detail, shown only with -v / verbose (root level DEBUG). -->
+  <appender name="DETAIL" class="ch.qos.logback.core.ConsoleAppender">
+    <filter class="ch.qos.logback.classic.filter.LevelFilter">
+      <level>DEBUG</level>
+      <onMatch>ACCEPT</onMatch>
+      <onMismatch>DENY</onMismatch>
+    </filter>
+    <encoder>
+      <pattern>%d{HH:mm:ss.SSS} DEBUG %logger{30} - %msg%n</pattern>
+    </encoder>
+  </appender>
+
+  <!-- Libraries that are chatty about their own internals. -->
+  <logger name="org.reflections" level="WARN" />
+  <logger name="org.thymeleaf" level="WARN" />
+
+  <root level="INFO">
+    <appender-ref ref="PLAIN" />
+    <appender-ref ref="PROBLEMS" />
+    <appender-ref ref="DETAIL" />
+  </root>
+</configuration>

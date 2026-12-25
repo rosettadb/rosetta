@@ -1,0 +1,18 @@
+# Pairs of databases for which 'extract -> apply -> transfer' was run end to end against
+# real databases, written "source -> target" with the dbType values of the config file.
+# 'rosetta capabilities' marks these pairs "verified": true. A pair that is not listed can
+# still work; it only was not run.
+# Add a pair here when a test or a run by hand has copied data through it.
+- postgres -> mysql
+- mysql -> postgres
+- postgres -> duckdb
+- duckdb -> postgres
+- mysql -> duckdb
+- duckdb -> mysql
+- duckdb -> duckdb
+- postgres -> sqlite
+- sqlite -> postgres
+- mysql -> sqlite
+- sqlite -> mysql
+- sqlite -> duckdb
+- duckdb -> sqlite

@@ -9,23 +9,36 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-java@v3
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "11.0.15"
-
-      - name: Setup Gradle
-        uses: gradle/gradle-build-action@v2
-        with:
-          gradle-version: 7.5
+          java-version: "21"
 
       - name: Run tests
-        run: gradle test
+        run: ./gradlew test
 
-      - name: Build binaries
-        run: gradle binary:runtimeZip binary:runtimeZipWithDrivers
-
+      # Before the build, so that the packages carry the version of the branch.
       - name: Update Version
         run: 'BRANCH_NAME=${{ github.ref_name }} scripts/update_version.sh'
+        shell: bash
+
+      - name: Build binaries
+        run: ./gradlew binary:runtimeZip binary:runtimeZipWithDrivers
+
+      # A branch with a suffix in its version (release-3.0.0-beta.1) publishes that version as a
+      # GitHub pre-release, once. A plain release-x.y.z branch is released from main.
+      - name: Check for a pre-release
+        id: prerelease
+        run: scripts/prerelease_check.sh
+        shell: bash
+
+      - name: Tag pre-release version
+        if: steps.prerelease.outputs.publish == 'true'
+        run: scripts/tag.sh
+        shell: bash
+
+      - name: GitHub pre-release
+        if: steps.prerelease.outputs.publish == 'true'
+        run: 'TOKEN=${{ secrets.GITHUBTOKEN }} scripts/github_release.sh'
         shell: bash

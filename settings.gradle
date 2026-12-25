@@ -1,3 +1,8 @@
+plugins {
+    // Lets Gradle download the Java version the build asks for when it is not installed.
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
 rootProject.name = 'rosetta'
 
 include 'source'
@@ -11,4 +16,4 @@ if (!System.env.JITPACK)
 include 'diff'
 include 'test'
 include 'queryhelper'
-
+include 'transfer'
