@@ -133,7 +133,11 @@ public class ColumnsExtractor implements ColumnExtractor<java.sql.Connection, Co
     }
 
     private Map<String, List<Index>> extractIndices(java.sql.Connection connection, Table table) throws SQLException {
-        ResultSet exportedKeys = connection.getMetaData().getIndexInfo(this.connection.getDatabaseName(), table.getSchema(), table.getName(), false, false);
+        // The last argument asks for approximate figures. Asking for exact ones makes the Oracle
+        // and SQL Server drivers recompute the statistics of every table that is read, which
+        // changes the database being extracted, needs extra rights, and fails on Oracle for
+        // tables with lower case names. Only the index definitions are needed here.
+        ResultSet exportedKeys = connection.getMetaData().getIndexInfo(this.connection.getDatabaseName(), table.getSchema(), table.getName(), false, true);
         Map<String, List<Index>> result = new HashMap<>();
         Map<String, Index> indicesMappedByName = new HashMap<>();
 

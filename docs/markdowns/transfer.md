@@ -40,7 +40,7 @@ Error: 1 of 3 tables could not be copied. The reason for each is listed above.
 - **Columns the target numbers by itself** (identity, auto-increment, serial) receive the values of the source, and the counter continues after the largest copied value. This is handled for PostgreSQL, SQL Server and Oracle; MySQL does it on its own.
 - **Columns the target computes** from other columns are left out of the copy.
 - **Rows are read as a stream.** A large table is never loaded into memory as a whole; for MySQL this needs no setting in the JDBC URL.
-- **Nothing is changed silently.** A value that does not fit the target column stops that table with a message naming the column, both types and the value. This includes numbers that are too large, numbers with more decimal places than the target column keeps, and combinations with no meaning (a date into a number column).
+- **Nothing is changed silently.** A value that does not fit the target column stops that table with a message naming the column, both types and the value. This includes numbers that are too large, numbers with more decimal places than the target column keeps, combinations with no meaning (a date into a number column), and text going into a true/false column unless it says true or false (`1`, `0`, `true`, `false`, `t`, `f`, `yes`, `no`, `y`, `n`, `on`, `off`).
 
 ##### Converters
 Every column is handled by a default converter that uses plain JDBC. A specific converter is only needed where that is not enough. These are included:
@@ -51,6 +51,8 @@ PostgreSQL `money` | any | Reads the amount as an exact decimal number.
 PostgreSQL `uuid` | Oracle `RAW` | Writes the 16 bytes of the UUID.
 MySQL `YEAR` | any | Reads the year as a number.
 MySQL `BIT`, `TINYINT(1)` | PostgreSQL `bit` | Writes the bits as PostgreSQL expects them.
+PostgreSQL `bit` | MySQL `BIT` | Writes the bits as the number they spell, which is how MySQL takes them.
+any | PostgreSQL `bit` | Writes bits and true/false values as PostgreSQL expects them.
 
 ##### Writing your own converter
 A converter is a class that extends `DefaultValueConverter`, overrides what it needs, and declares which columns it is for:
@@ -98,5 +100,6 @@ public class MySqlTransferDialect implements TransferDialect {
 ##### Additional Notes
 - **Time zones with MySQL**: timestamps without a time zone are always copied exactly. For timestamps with a time zone (PostgreSQL `timestamptz`), add `connectionTimeZone=SERVER` to the MySQL JDBC URL when the MySQL server and the machine running rosetta are in different time zones; otherwise the values are shifted by the difference.
 - **The target column types decide whether the data fits.** The tables `compile` and `apply` create keep the precision, scale and length of the source, so data normally fits. A table you created or changed by hand with narrower columns is reported as failed and left empty.
-- **Types without a counterpart**: a few combinations have no converter and fail with a message, for example a PostgreSQL `interval` or `bit` into Oracle.
+- **Types without a counterpart**: a few combinations have no converter and fail with a message, for example a PostgreSQL `bit` field of several bits into a SQL Server `bit` or a Kinetica `int8`, which hold a single bit and a small number. A PostgreSQL `bit` or `interval` going to Oracle becomes text (`VARCHAR2`) and is copied as it is written.
+- **Kinetica as the target**: Kinetica accepts a foreign key only between tables whose shard keys line up. When it refuses one, `apply` creates the table without that key and prints a warning naming it, so the table can still be filled.
 - **Not covered**: creating the target tables, appending to or merging with existing rows, resuming an interrupted run, copying several tables in parallel.

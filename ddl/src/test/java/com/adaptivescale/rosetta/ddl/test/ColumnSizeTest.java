@@ -4,6 +4,7 @@ import com.adaptivescale.rosetta.common.models.Column;
 import com.adaptivescale.rosetta.ddl.targets.ColumnDataTypeName;
 import com.adaptivescale.rosetta.ddl.targets.SizedTypeName;
 import com.adaptivescale.rosetta.ddl.targets.db2.decorators.DB2ColumnTypeName;
+import com.adaptivescale.rosetta.ddl.targets.kinetica.KineticaDDLGenerator;
 import com.adaptivescale.rosetta.ddl.targets.kinetica.decorators.KineticaColumnTypeName;
 import com.adaptivescale.rosetta.ddl.targets.mysql.decorators.MySqlColumnTypeName;
 import com.adaptivescale.rosetta.ddl.targets.oracle.decorators.OracleColumnTypeName;
@@ -44,6 +45,21 @@ public class ColumnSizeTest {
     }
 
     @Test
+    public void aColumnWithoutUsableSizeCanBecomeAnotherType() {
+        SizedTypeName sizes = new SizedTypeName()
+                .lengthOrType(100, "text", Column::getPrecision, "varchar");
+
+        assertEquals("varchar(50)", sizes.nameForColumn(column("varchar", 50, 0)));
+        assertEquals("varchar(100)", sizes.nameForColumn(column("varchar", 100, 0)));
+        assertEquals("text", sizes.nameForColumn(column("varchar", 101, 0)));
+        assertEquals("text", sizes.nameForColumn(column("varchar", 0, 0)));
+        assertEquals("text", sizes.nameForColumn(column("varchar", NO_LIMIT, 0)));
+        // the replacement follows the case the model is written in
+        assertEquals("TEXT", sizes.nameForColumn(column("VARCHAR", NO_LIMIT, 0)));
+        assertEquals("", sizes.sizeFor(column("varchar", NO_LIMIT, 0)));
+    }
+
+    @Test
     public void postgres() {
         ColumnDataTypeName names = new PostgresColumnTypeName();
         assertEquals("numeric(12,3)", names.nameForColumn(column("numeric", 12, 3)));
@@ -61,7 +77,12 @@ public class ColumnSizeTest {
         assertEquals("DECIMAL(12,3)", names.nameForColumn(column("DECIMAL", 12, 3)));
         assertEquals("decimal(65,30)", names.nameForColumn(column("decimal", 131089, 0)));
         assertEquals("varchar(50)", names.nameForColumn(column("varchar", 50, 0)));
-        assertEquals("varchar(16383)", names.nameForColumn(column("varchar", NO_LIMIT, 0)));
+        assertEquals("varchar(16383)", names.nameForColumn(column("varchar", 16383, 0)));
+        // without a length, or longer than MySQL accepts: TEXT, which is also what keeps a
+        // table with several such columns inside MySQL's row size limit
+        assertEquals("text", names.nameForColumn(column("varchar", NO_LIMIT, 0)));
+        assertEquals("text", names.nameForColumn(column("varchar", 16384, 0)));
+        assertEquals("text", names.nameForColumn(column("varchar", 0, 0)));
         assertEquals("char(3)", names.nameForColumn(column("char", 3, 0)));
         assertEquals("bit(8)", names.nameForColumn(column("bit", 8, 0)));
         assertEquals("int", names.nameForColumn(column("int", 10, 0)));
@@ -96,6 +117,39 @@ public class ColumnSizeTest {
         assertEquals("decimal(12,3)", new DB2ColumnTypeName().nameForColumn(column("decimal", 12, 3)));
         assertEquals("decimal(31,15)", new DB2ColumnTypeName().nameForColumn(column("decimal", 131089, 0)));
         assertEquals("decimal(10,2)", new KineticaColumnTypeName().nameForColumn(column("decimal", 10, 2)));
+    }
+
+    @Test
+    public void kineticaDecimals() {
+        ColumnDataTypeName names = new KineticaColumnTypeName();
+        assertEquals("decimal(28,2)", names.nameForColumn(column("decimal", 28, 2)));
+        // more digits than Kinetica has: its widest decimal
+        assertEquals("decimal(28)", names.nameForColumn(column("decimal", 38, 0)));
+        assertEquals("decimal(28,9)", names.nameForColumn(column("decimal", 38, 9)));
+        // a decimal without a limit (Oracle NUMBER reports 0, Postgres NUMERIC 131089): DOUBLE
+        assertEquals("double", names.nameForColumn(column("decimal", 0, -127)));
+        assertEquals("double", names.nameForColumn(column("decimal", 131089, 0)));
+        assertEquals("DOUBLE", names.nameForColumn(column("DECIMAL", 0, 0)));
+    }
+
+    @Test
+    public void kineticaCreateTableWithoutItsForeignKeys() {
+        String statement = "\nCREATE TABLE \"shop\".\"child\"(\"id\" integer NOT NULL , \"parent_id\" integer, "
+                + "PRIMARY KEY (\"id\"), FOREIGN KEY (\"parent_id\") REFERENCES \"shop\".\"parent\" (\"id\") AS \"child_parent_id_fkey\")";
+
+        assertEquals(java.util.List.of(
+                        "FOREIGN KEY (\"parent_id\") REFERENCES \"shop\".\"parent\" (\"id\") AS \"child_parent_id_fkey\""),
+                KineticaDDLGenerator.foreignKeysInCreateTable(statement));
+        assertEquals("\nCREATE TABLE \"shop\".\"child\"(\"id\" integer NOT NULL , \"parent_id\" integer, "
+                        + "PRIMARY KEY (\"id\"))",
+                KineticaDDLGenerator.createTableWithoutForeignKeys(statement));
+
+        // statements that are not CREATE TABLE, or have no foreign key, are left alone
+        String alter = "ALTER TABLE \"shop\".\"child\" ADD FOREIGN KEY (\"parent_id\") REFERENCES \"shop\".\"parent\" (\"id\") AS \"fk\"";
+        assertEquals(java.util.List.of(), KineticaDDLGenerator.foreignKeysInCreateTable(alter));
+        assertEquals(alter, KineticaDDLGenerator.createTableWithoutForeignKeys(alter));
+        String plain = "CREATE TABLE \"shop\".\"parent\"(\"id\" integer NOT NULL , PRIMARY KEY (\"id\"))";
+        assertEquals(plain, KineticaDDLGenerator.createTableWithoutForeignKeys(plain));
     }
 
     private static Column column(String typeName, int precision, int scale) {

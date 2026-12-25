@@ -15,8 +15,6 @@
 15;;399;;precision;;10
 16;;365;;columnDisplaySize;;1000000000
 17;;365;;precision;;1000000000
-18;;397;;columnDisplaySize;;17
-19;;397;;precision;;17
 20;;386;;columnDisplaySize;;10
 21;;386;;precision;;10
 22;;371;;columnDisplaySize;;1000000000
@@ -108,8 +106,6 @@
 108;;1629;;columnDisplaySize;;32
 109;;1629;;precision;;32
 110;;1629;;scale;;0
-111;;1798;;columnDisplaySize;;17
-112;;1798;;precision;;17
 113;;1813;;columnDisplaySize;;100
 114;;1813;;precision;;100
 115;;1813;;scale;;0
@@ -167,3 +163,6 @@
 167;;2941;;columnDisplaySize;;20
 168;;2941;;precision;;20
 169;;2941;;scale;;0
+170;;904;;columnDisplaySize;;100
+171;;904;;precision;;100
+172;;904;;scale;;0

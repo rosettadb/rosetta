@@ -5,6 +5,8 @@ import com.adaptivescale.rosetta.transfer.converter.ColumnInfo;
 import com.adaptivescale.rosetta.transfer.converter.ConverterRegistry;
 import com.adaptivescale.rosetta.transfer.converters.MySqlBitToPostgresBitConverter;
 import com.adaptivescale.rosetta.transfer.converters.MySqlYearConverter;
+import com.adaptivescale.rosetta.transfer.converters.PostgresBitTargetConverter;
+import com.adaptivescale.rosetta.transfer.converters.PostgresBitToMySqlBitConverter;
 import com.adaptivescale.rosetta.transfer.converters.PostgresMoneyConverter;
 import com.adaptivescale.rosetta.transfer.converters.PostgresUuidToOracleRawConverter;
 import org.junit.jupiter.api.Test;
@@ -71,6 +73,17 @@ class BuiltInConvertersTest {
     }
 
     @Test
+    void postgresBitTextBecomesTheNumberItSpells() throws SQLException {
+        assertEquals(java.math.BigInteger.valueOf(177), PostgresBitToMySqlBitConverter.toNumber("10110001"));
+        assertEquals(java.math.BigInteger.ZERO, PostgresBitToMySqlBitConverter.toNumber("00000000"));
+        assertEquals(java.math.BigInteger.ONE, PostgresBitToMySqlBitConverter.toNumber("1"));
+        assertEquals(new java.math.BigInteger("18446744073709551615"),
+                PostgresBitToMySqlBitConverter.toNumber("1".repeat(64)));
+        assertThrows(SQLException.class, () -> PostgresBitToMySqlBitConverter.toNumber("true"));
+        assertThrows(SQLException.class, () -> PostgresBitToMySqlBitConverter.toNumber(""));
+    }
+
+    @Test
     void builtInConvertersAreFoundAndChosenForTheirColumns() {
         ConverterRegistry registry = ConverterRegistry.load();
         ColumnInfo money = new ColumnInfo("postgres", "price", "money", Types.DOUBLE, 0, 0);
@@ -90,5 +103,8 @@ class BuiltInConvertersTest {
         ColumnInfo postgresBit = new ColumnInfo("postgres", "flag", "bit", Types.BIT, 1, 0);
         assertInstanceOf(MySqlYearConverter.class, registry.resolve(mysqlYear, postgresInteger).getReader());
         assertInstanceOf(MySqlBitToPostgresBitConverter.class, registry.resolve(mysqlBit, postgresBit).getWriter());
+        assertInstanceOf(PostgresBitToMySqlBitConverter.class, registry.resolve(postgresBit, mysqlBit).getWriter());
+        // any other source writing into a PostgreSQL bit column
+        assertInstanceOf(PostgresBitTargetConverter.class, registry.resolve(postgresBit, postgresBit).getWriter());
     }
 }

@@ -350,21 +350,22 @@ class Cli implements Callable<Void> {
 
         Path driversPath = Path.of(DEFAULT_DRIVERS_YAML);
 
-        DriverHelper.printDrivers(driversPath);
-        System.out.println("Please select the source database from the list above by typing its number (or press Enter to skip):");
-        String sourceDB = new BufferedReader(new InputStreamReader(System.in)).readLine().trim();
-        if (sourceDB.isEmpty()) {
-            sourceDB = "skip";
-        }
-        handleDriverDownload(sourceDB, driversPath, "source");
+        // One reader for both answers: a second reader on the same input can miss a line the
+        // first one already took. Input that has ended (no terminal, as in a script) is a skip.
+        BufferedReader answers = new BufferedReader(new InputStreamReader(System.in));
 
         DriverHelper.printDrivers(driversPath);
         System.out.println("Please select the source database from the list above by typing its number (or press Enter to skip):");
-        String targetDB = new BufferedReader(new InputStreamReader(System.in)).readLine().trim();
-        if (targetDB.isEmpty()) {
-            targetDB = "skip";
-        }
-        handleDriverDownload(targetDB, driversPath, "target");
+        handleDriverDownload(databaseChoice(answers), driversPath, "source");
+
+        DriverHelper.printDrivers(driversPath);
+        System.out.println("Please select the target database from the list above by typing its number (or press Enter to skip):");
+        handleDriverDownload(databaseChoice(answers), driversPath, "target");
+    }
+
+    private static String databaseChoice(BufferedReader answers) throws IOException {
+        String answer = answers.readLine();
+        return answer == null || answer.trim().isEmpty() ? "skip" : answer.trim();
     }
 
     private void handleDriverDownload(String dbChoice, Path driversPath, String dbType) {

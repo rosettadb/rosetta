@@ -81,6 +81,17 @@ public class DefaultValueConverter implements ValueConverter {
             target.setObject(index, value instanceof BigInteger ? new BigDecimal((BigInteger) value) : value);
             return;
         }
+        if (valueKind == Kind.TEXT && columnKind == Kind.BOOLEAN) {
+            // Drivers disagree on what text means in a true/false column, and some store "true"
+            // for any text they are given: the bits '10110001' would arrive as a single 1.
+            // Text that says true or false is passed on as such; anything else is refused.
+            Boolean flag = asTrueOrFalse((String) value);
+            if (flag == null) {
+                throw new SQLException("text that is not a true/false value cannot be stored in a "
+                        + columnKind.label + " column without a converter that says how");
+            }
+            value = flag;
+        }
         if (!isMeaningful(valueKind, columnKind)) {
             // Drivers will happily "convert" a date into an integer and store nonsense.
             throw new SQLException("a " + valueKind.label + " value cannot be stored in a " + columnKind.label
@@ -149,6 +160,28 @@ public class DefaultValueConverter implements ValueConverter {
             return new BigDecimal(value.toString());
         }
         return null;
+    }
+
+    /** The true/false value a text stands for, or null when it stands for neither. */
+    private static Boolean asTrueOrFalse(String text) {
+        switch (text.trim().toLowerCase(java.util.Locale.ROOT)) {
+            case "1":
+            case "true":
+            case "t":
+            case "yes":
+            case "y":
+            case "on":
+                return Boolean.TRUE;
+            case "0":
+            case "false":
+            case "f":
+            case "no":
+            case "n":
+            case "off":
+                return Boolean.FALSE;
+            default:
+                return null;
+        }
     }
 
     private static boolean isMeaningful(Kind valueKind, Kind columnKind) {

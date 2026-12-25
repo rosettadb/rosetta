@@ -36,6 +36,9 @@ the AI/query part, automatic creation of target tables (run `apply` first).
 - Second round (phases 7–13) runs hands-free: no stopping to ask. Where a fallback is
   needed, take it and record it in `V3_DECISIONS.md`.
 - Breaking changes are allowed in V3 (agreed 2026-12-25); backwards compatibility is not a reason to hold back.
+- Any Gradle task that publishes (`publishToMavenLocal`) must be given
+  `-Dmaven.repo.local="$TMPDIR/rosetta-v3/<folder>"`. Without it Gradle writes into the Maven
+  folder of the home directory (this happened once in the third round, D70).
 - No loops in tests or diagnostic scripts. Test fixtures are small and fixed.
 - Stability over edge cases. Do not build what is not needed yet.
 
@@ -86,6 +89,7 @@ allprojects { tasks.withType(Test).configureEach {
 | 11 | Schema translation (precision, scale, length, narrowing rows) | DONE |
 | 12 | Transfer (MySQL streaming, generated/identity columns, self-referencing keys) | DONE |
 | 13 | Wrap-up: full test run, docs | DONE |
+| 14 | Third round: setup scripts, Linux ARM, telemetry off, open translation decisions | DONE |
 
 ## Phase 0: plan, decisions log, baseline
 
@@ -319,6 +323,73 @@ transfer 43, cli 55 (7 skipped: the opt-in DB2 tests).
   - `binary/build` in the project (about 2.5 GB): the four platform Java downloads and the packages.
 - Nothing was written to the home folder.
 
+## Phase 14: third round (owner's decisions on the open items)
+
+- [x] Setup scripts in the repo (`scripts/install`), version filled in and uploaded by `scripts/github_release.sh` (D60)
+- [x] `rosetta init` no longer crashes when its input has ended (D60)
+- [x] Linux ARM package `linux-aarch64`: build, with-drivers bundle, release script, docs (D61)
+- [x] Driver usage reporting off for Databricks and BigQuery (D62)
+- [x] Postgres `bit`, `interval` → Oracle `varchar2` (D63)
+- [x] Postgres `varchar` → MySQL `varchar`, `text` without a usable length (D64)
+- [x] Decimals → Kinetica `decimal`, `double` without a limit (D65)
+- [x] Kinetica: table created without a refused foreign key, with a warning (D66)
+- [x] Found on the way and fixed: Postgres bit fields into MySQL and Postgres (D67), index extraction recomputing statistics (D69)
+- [x] Docs (`transfer.md`, `drivers.md`, `installation.md`, README), `V3_MATRIX_CHANGES.md`, `V3_DECISIONS.md`
+
+### Every build and test run of the third round
+
+No run reached its time limit, hung or was killed.
+
+| Run | Command | Result | Time |
+|---|---|---|---|
+| r3-compile | `compileJava compileTestJava` | passed | 6s |
+| r3-unit1 | `:common:test :translator:test :ddl:test :queryhelper:test :transfer:test` | passed | 5s |
+| r3-runtime | `:binary:runtime` (first build with Linux ARM) | passed | 33s |
+| r3-runtime2 … r3-runtime5 | `:binary:runtime` (rebuilds of the CLI after code changes) | passed | 6–12s each |
+| r3-transfer-test | `:transfer:test` | passed | 4s |
+| r3-transfer-test2 | `:transfer:test :binary:runtime` | **failed**: one assertion of a new test was wrong (it expected the default reader where the new converter is chosen); the assertion was removed | 3s |
+| r3-transfer-test3 | `:transfer:test :binary:runtime` | passed | 7s |
+| r3-transfer-it | `:cli:test --tests integration.TransferIntegrationTest` | passed | 13s |
+| r3-final-unit | `clean :common:test :translator:test :ddl:test :queryhelper:test :transfer:test` | passed | 9s |
+| r3-final-cli | `:cli:test` | passed | 85s |
+| r3-final-zips | `:binary:runtimeZip :binary:runtimeZipWithDrivers_linux-aarch64 :cli:jar --warning-mode all` (from clean) | passed | 97s |
+| r3-final-jitpack | `publishToMavenLocal -PJITPACK=true` | passed, but **wrote into `~/.m2`** (D70) | 7s |
+| r3-final-jitpack2 | `JITPACK=true publishToMavenLocal -Dmaven.repo.local=$TMPDIR/rosetta-v3/m2-jitpack3` | passed, 8 modules | 2s |
+
+Runs outside Gradle, each once unless noted, each with a time limit:
+
+| What | Result |
+|---|---|
+| Linux ARM package in an ARM Debian container: `--version`, `transfer --help` | ran |
+| Setup script on this Mac, temp folder as home | installed 2.10.1, PATH line written; `init` of 2.10.1 crashed on ended input (fixed for V3, D60) |
+| Setup script with a stand-in platform check: Linux ARM | picks `linux-aarch64`; download fails cleanly (no such file in 2.10.1) |
+| Setup script with a stand-in platform check: Linux x64 | downloads and unpacks `linux-x64`, PATH line written |
+| Release script, local steps only (version filled in, package renamed), in temp | worked |
+| `init` of the new CLI with ended input, and with empty answers | both skip the driver questions and finish |
+| Postgres → MySQL: extract, compile, apply, transfer | worked; `varchar(40)` primary key, unlimited `varchar` as `text`. First transfer showed D67; second, after the fix, exact |
+| Postgres → Oracle: extract, compile, apply, transfer | first apply failed on the test setup (schema not created); after creating it: worked, values exact |
+| Postgres → Postgres: transfer of bit columns | first run failed with the new clear message, second on empty values, third worked (D67) |
+| MySQL → Kinetica and Oracle → Kinetica: extract, compile | DDL as intended; the first Oracle extract failed (wrong schema name in the test config), the second showed D69 |
+| Postgres → Kinetica: validate, extract, compile, apply, transfer | worked; foreign key left out with a warning; decimals exact. The table with `bit(8)` fails as described in D68 |
+| Telemetry switch: BigQuery emulator, Databricks, old Simba driver | accepted or ignored, as described in D62 |
+| Kinetica container start | first two attempts failed on my arguments (wrong option name; then default ports, one of which is used by the owner's `rosetta-api-1`, which was not affected); third started |
+
+Final totals: common 17, translator 3, ddl 213 (10 skipped by design), queryhelper 4,
+transfer 45, cli 55 (7 skipped: the opt-in DB2 tests).
+
+### Machine state after the third round
+
+- Removed: the throwaway containers of this round (`rosetta-v3-pg`, `rosetta-v3-mysql`,
+  `rosetta-v3-oracle`, `rosetta-v3-kinetica`, `rosetta-v3-bq`, `rosetta-v3-arm`). No Gradle or
+  Java process is left. The owner's own containers were not touched.
+- Left in place, can be deleted at any time:
+  - Docker images: as after the second round, plus `debian:stable-slim` (0.2 GB).
+  - `$TMPDIR/rosetta-v3` (about 3 GB), now also holding the test projects of this round (`r6`,
+    `setup-test`, `init-test`, `release-dry`) and the 2.10.1 packages the setup script test downloaded.
+  - `binary/build` in the project (about 4.9 GB): five platform Java downloads and the packages.
+- **Written to the home folder by mistake**: `~/.m2/repository/com/adaptivescale/<module>/2.10.1`
+  for ten modules (D70). Not removed; the command is in `V3_DECISIONS.md` under "For you to check".
+
 ## Progress log
 
 - 2026-12-24: Plan written. Machine: Apple Silicon (arm64), Java 11 (Temurin 11.0.32),
@@ -369,3 +440,8 @@ transfer 43, cli 55 (7 skipped: the opt-in DB2 tests).
 - 2026-12-25: Phase 12 done (D54–D57). Phase 13 done: full test run green, docs updated,
   packages rebuilt from a clean state. The clean rebuild exposed a first-round mistake in the
   Java downloads for the platform packages (D58), now fixed and verified. All containers removed.
+- 2026-12-25: Phase 14 done (third round, D60–D70): setup scripts automated, Linux ARM package,
+  driver usage reporting off, six matrix rows, Kinetica foreign-key fallback, and three defects
+  found on the way (bit fields, Oracle index extraction, `init` without a terminal). Full test
+  run green, packages rebuilt from a clean state, all containers removed. One check wrote into
+  `~/.m2` by mistake (D70).

@@ -32,7 +32,7 @@ ext{
     imageFile.set(project.layout.buildDirectory.file(imageName))
 }
 
-// Java bundled with the CLI. All four platforms must use the same release.
+// Java bundled with the CLI. All platforms must use the same release.
 // The downloads are version-pinned, so they are fetched once and reused (overwrite = false);
 // unpacking them again on every build fails on the read-only files inside the archives.
 // 'pathToHome' must NOT be set here: with it the plugin takes the Java as already downloaded
@@ -80,6 +80,16 @@ runtime {
         jdkHome = jdkDownload("${jdkBaseUrl}/OpenJDK21U-jdk_x64_linux_hotspot_${jdkFileSuffix}.tar.gz") {
             downloadDir = "${layout.buildDirectory.get().asFile}/jdklinux"
             archiveName = "linux-x64"
+            archiveExtension = "tar.gz"
+            overwrite = false
+        }
+    }
+
+    targetPlatform("linux-aarch64") {
+        imageZip = project.ext.imageFile
+        jdkHome = jdkDownload("${jdkBaseUrl}/OpenJDK21U-jdk_aarch64_linux_hotspot_${jdkFileSuffix}.tar.gz") {
+            downloadDir = "${layout.buildDirectory.get().asFile}/jdklinux_arm"
+            archiveName = "linux-aarch64"
             archiveExtension = "tar.gz"
             overwrite = false
         }
@@ -191,7 +201,7 @@ tasks.register('downloadDrivers') {
     }
 }
 
-def bundlePlatforms = ['linux-x64', 'mac_x64', 'mac_aarch64', 'win_x64']
+def bundlePlatforms = ['linux-x64', 'linux-aarch64', 'mac_x64', 'mac_aarch64', 'win_x64']
 
 bundlePlatforms.each { platform ->
     tasks.register("runtimeZipWithDrivers_${platform}", Zip) {

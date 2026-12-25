@@ -145,7 +145,7 @@
 145;;mysql;;float unsigned;;kinetica;;float
 146;;mysql;;double;;kinetica;;double
 147;;mysql;;double precision;;kinetica;;double
-148;;mysql;;decimal;;kinetica;;double
+148;;mysql;;decimal;;kinetica;;decimal
 149;;mysql;;double unsigned;;kinetica;;double
 150;;mysql;;date;;kinetica;;date
 151;;mysql;;datetime;;kinetica;;datetime
@@ -388,7 +388,7 @@
 393;;postgres;;real;;kinetica;;float
 394;;postgres;;money;;kinetica;;decimal
 396;;postgres;;double precision;;kinetica;;double
-397;;postgres;;numeric;;kinetica;;double
+397;;postgres;;numeric;;kinetica;;decimal
 398;;postgres;;decimal;;kinetica;;decimal
 399;;postgres;;date;;kinetica;;date
 400;;postgres;;time;;kinetica;;time
@@ -404,7 +404,7 @@
 410;;postgres;;smallint;;mysql;;smallint
 411;;postgres;;smallserial;;mysql;;smallint
 412;;postgres;;text;;mysql;;text
-413;;postgres;;varchar;;mysql;;text
+413;;postgres;;varchar;;mysql;;varchar
 414;;postgres;;bpchar;;mysql;;text
 415;;postgres;;txid_snapshot;;mysql;;text
 416;;postgres;;_numeric;;mysql;;text
@@ -869,7 +869,7 @@
 901;;postgres;;date;;oracle;;date
 902;;postgres;;time;;oracle;;date
 903;;postgres;;timestamp;;oracle;;timestamp
-904;;postgres;;interval;;oracle;;interval day to second
+904;;postgres;;interval;;oracle;;varchar2
 915;;postgres;;uuid;;oracle;;raw
 916;;postgres;;xml;;oracle;;xmltype
 917;;postgres;;json;;oracle;;clob
@@ -1616,7 +1616,7 @@
 1795;;kinetica;;varchar;;db2;;varchar
 1796;;kinetica;;datetime;;db2;;timestamp
 1797;;kinetica;;date;;db2;;timestamp
-1798;;oracle;;number;;kinetica;;double
+1798;;oracle;;number;;kinetica;;decimal
 1799;;oracle;;float;;kinetica;;double
 1800;;oracle;;binary_float;;kinetica;;float
 1801;;oracle;;binary_double;;kinetica;;double
@@ -1778,7 +1778,7 @@
 1957;;postgres;;bit varying;;snowflake;;binary
 1958;;postgres;;bit varying;;sqlserver;;varbinary
 1959;;postgres;;bit;;db2;;blob
-1960;;postgres;;bit;;oracle;;raw
+1960;;postgres;;bit;;oracle;;varchar2
 1961;;postgres;;bit;;sqlserver;;bit
 1962;;postgres;;bool;;db2;;smallint
 1963;;postgres;;bool;;oracle;;number

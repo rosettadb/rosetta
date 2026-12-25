@@ -38,3 +38,13 @@ Any JDBC driver works, also one that is not in the list above: Rosetta finds a d
 `rosetta drivers <index> --download` follows this layout: a `.jar` link is saved straight into the folder, a `.zip` link is unpacked into a subfolder of its own.
 
 If a driver reports that it cannot find one of its own classes, it is made of several jars that are not together: move them into one subfolder.
+
+### Usage reporting of the drivers
+Two drivers report usage data to their vendor unless told otherwise: Databricks (3.x) and Google's BigQuery driver. Rosetta turns this off on every connection it opens, by passing the driver's own switch:
+
+Database | Switch | Value Rosetta sets
+--- | --- | ---
+Databricks | `EnableTelemetry` | `0`
+BigQuery | `EnableDiagnosticTelemetry` | `0`
+
+To turn it back on, set the switch in the connection URL (for example `;EnableTelemetry=1`); a switch that is present in the URL is left alone. Other drivers get nothing extra.

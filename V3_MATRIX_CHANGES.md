@@ -10,7 +10,9 @@ source database, or meant something else. The audit compared what each type can 
 Where a new target type needs a size, the size is in `translation_attribute.csv` and shown
 in brackets below.
 
-## Rows changed (192)
+## Rows changed (192, and six more after the audit)
+
+The six later rows are in their own section at the end of this file.
 
 ### Decimal to float (9 rows)
 
@@ -30,7 +32,7 @@ in brackets below.
 
 | Row | Source | Type | Target | Was | Now |
 |---|---|---|---|---|---|
-| 1798 | oracle | `number` | kinetica | `int` | `double` (17) |
+| 1798 | oracle | `number` | kinetica | `int` | `decimal` (first `double` (17), see "Six more rows") |
 
 ### Double to single float (18 rows)
 
@@ -259,20 +261,17 @@ in brackets below.
 | 2181 | oracle | `date` | sqlserver | `date` | `datetime2` |
 | 2834 | oracle | `date` | redshift | `date` | `timestamp` |
 
-## Rows left as they are (18)
+## Rows left as they are (16)
 
 - **Decimal to float**: DB2 `decfloat` has no exact counterpart elsewhere and already goes to
-  a double. The two Kinetica rows (`decimal`, `numeric` to `double`) are the matrix's own
-  earlier choice for Kinetica and were not touched.
+  a double.
 - **Float to decimal**: the target is DB2 `decfloat`, a floating decimal that holds the value as it is.
 - **Time to date/timestamp**: Oracle has no type for a time of day.
 
-### Decimal to float (7 rows)
+### Decimal to float (5 rows)
 
 | Row | Source | Type | Target | Stays |
 |---|---|---|---|---|
-| 148 | mysql | `decimal` | kinetica | `double` |
-| 397 | postgres | `numeric` | kinetica | `double` |
 | 799 | db2 | `decfloat` | sqlserver | `float` |
 | 818 | db2 | `decfloat` | oracle | `binary_double` |
 | 2359 | db2 | `decfloat` | bigquery | `float64` |
@@ -343,3 +342,33 @@ The Postgres geometric types go to text, like for the other targets.
 | 2943 | mysql | `enum` | redshift | `varchar` |
 | 2944 | mysql | `set` | redshift | `varchar` |
 | 2945 | mysql | `json` | redshift | `super` |
+
+## Six more rows (after the audit)
+
+Changed on the owner's decision after the audit above.
+
+| Row | Source | Type | Target | Was | Now |
+|---|---|---|---|---|---|
+| 148 | mysql | `decimal` | kinetica | `double` | `decimal` |
+| 397 | postgres | `numeric` | kinetica | `double` (17) | `decimal` |
+| 1798 | oracle | `number` | kinetica | `double` (17) | `decimal` |
+| 413 | postgres | `varchar` | mysql | `text` | `varchar` |
+| 904 | postgres | `interval` | oracle | `interval day to second` | `varchar2` (100) |
+| 1960 | postgres | `bit` | oracle | `raw` | `varchar2` |
+
+What each of them needs from the generated DDL:
+
+- **Kinetica `decimal`** keeps the precision and scale of the source up to Kinetica's 28 digits.
+  A source decimal with more digits is written with 28. A source decimal without a limit
+  (Oracle `NUMBER` without a size, Postgres `NUMERIC` without a size) is written as `double`,
+  because a Kinetica `DECIMAL` always has a fixed number of digits. The fixed size of 17 the
+  two rows carried in `translation_attribute.csv` is removed.
+- **MySQL `varchar`** keeps the length of the source. Without a length, or with one longer than
+  MySQL accepts (16383), the column is written as `text`. This applies to every source that
+  goes to a MySQL `varchar`, not only to Postgres.
+- **Oracle `varchar2`** for a Postgres `bit` has the number of bits as its length and holds
+  the bits as text ("10110001"); for an `interval` it holds the interval as Postgres writes it.
+
+Not changed, and worth knowing: a Postgres `bit` still goes to Kinetica `int8`, SQL Server `bit`,
+BigQuery and Spanner `int64`, Snowflake `binary` and DB2 `blob`. A single bit fits those; a
+field of several bits does not (see `V3_DECISIONS.md`, D68).

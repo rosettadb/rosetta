@@ -226,6 +226,28 @@ class DefaultTransferTest {
     }
 
     @Test
+    void textIntoTrueFalseColumnIsCopiedOnlyWhenItSaysTrueOrFalse() throws Exception {
+        Connection source = database("flag_src");
+        Connection target = database("flag_tgt");
+        run(source, "CREATE TABLE GOOD (ID INT, FLAG VARCHAR(10)); INSERT INTO GOOD VALUES (1, 'true'), (2, '0'), (3, 'Y'), (4, NULL);"
+                + "CREATE TABLE BAD (ID INT, FLAG VARCHAR(10)); INSERT INTO BAD VALUES (1, '10110001')");
+        run(target, "CREATE TABLE GOOD (ID INT, FLAG BOOLEAN); CREATE TABLE BAD (ID INT, FLAG BOOLEAN)");
+
+        TransferResult result = transfer(source, target, new ConverterRegistry(List.of()), new TransferOptions(),
+                model(table("GOOD"), table("BAD")), model(table("GOOD"), table("BAD")));
+
+        TableTransferResult good = result.getTables().get(0);
+        assertEquals(Status.COPIED, good.getStatus(), good.getMessage());
+        assertEquals("TRUE,FALSE,TRUE,null", single(target,
+                "SELECT LISTAGG(COALESCE(CAST(FLAG AS VARCHAR), 'null'), ',') WITHIN GROUP (ORDER BY ID) FROM GOOD"));
+        // bits written as text are not a true/false value: refused, not stored as "true"
+        TableTransferResult bad = result.getTables().get(1);
+        assertEquals(Status.FAILED, bad.getStatus());
+        assertTrue(bad.getMessage().contains("without a converter"), bad.getMessage());
+        assertEquals("0", single(target, "SELECT COUNT(*) FROM BAD"));
+    }
+
+    @Test
     void copiesParentTablesBeforeTheTablesThatReferenceThem() throws Exception {
         Connection source = database("order_src");
         Connection target = database("order_tgt");

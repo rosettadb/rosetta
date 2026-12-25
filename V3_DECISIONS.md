@@ -5,8 +5,12 @@ Anything that needs your attention is under "For you to check" at the end.
 
 ## Summary
 
-Two rounds. The first round (phases 0–6, decisions D1–D40) was committed and pushed by the
-owner. The second round (phases 7–13, decisions D41–D59) is in the working tree, not committed.
+Three rounds. The first round (phases 0–6, decisions D1–D40) was committed and pushed by the
+owner. The second round (phases 7–13, decisions D41–D59) and the third round (phase 14,
+decisions D60–D70) are in the working tree, not committed.
+
+**Read D70 as well**: one check of the third round wrote build results into the Maven folder of
+the home directory by mistake. Nothing in the project depends on it, but it needs your eyes.
 
 **Read D58 first**: a mistake from the first round would have put the wrong Java into the
 release packages built on CI. It is fixed in the second round; do not release from the first commit.
@@ -38,6 +42,20 @@ Second round (breaking changes allowed):
   Snowflake and Kinetica drivers print errors (D48).
 - **Tests in the final run**: common 12, translator 3, ddl 210 (10 skipped by design),
   queryhelper 4, transfer 43, cli 55 (7 of those are the opt-in DB2 tests, skipped).
+
+Third round (the items left open after the second, decided by the owner):
+- **Setup scripts are in the repo and released automatically** (D60), and there is a
+  **Linux ARM package** (D61).
+- **Driver usage reporting is off** for Databricks and Google's BigQuery driver (D62).
+- **Six more matrix rows** (D63–D65): Postgres `bit` and `interval` go to Oracle as text,
+  Postgres `varchar` goes to MySQL `varchar` (`text` only without a length), decimals go to
+  Kinetica as `decimal` (`double` only without a limit).
+- **Kinetica**: a table whose foreign key Kinetica refuses is created without it, with a warning (D66).
+- **Found and fixed on the way**: a Postgres bit field arrived in MySQL as a single 1 without
+  any message (D67); extracting from Oracle recomputed table statistics and failed on tables
+  with lower case names (D69); `init` crashed when run without a terminal (D60).
+- **Tests in the final run**: common 17, translator 3, ddl 213 (10 skipped by design),
+  queryhelper 4, transfer 45, cli 55 (7 of those are the opt-in DB2 tests, skipped).
 
 Could not be verified here: Snowflake, Databricks, Redshift and DB2 against a real service,
 real BigQuery, the CI workflows and JitPack. Details under "For you to check".
@@ -238,6 +256,7 @@ The database connection it opened is closed. (`queryhelper/.../AIService.java`, 
 **D44. README install links point at the latest release** (`releases/latest/download/...`), so
 they no longer go stale. The two setup scripts are not in this repo and not uploaded by the
 release script; they are attached to each release by hand and carry their own version number.
+(Changed in the third round, D60: they are in the repo and uploaded by the release script.)
 
 **D45. Kinetica driver is 7.2.3.36** (replaces the Kinetica part of D16), the
 `jar-with-dependencies` packaging the project used before. Tried against the Kinetica developer
@@ -370,16 +389,141 @@ a clean state: each package has its own platform's Java. **This was in the commi
 no release should be built from it.**
 
 **D59. Things tried and left as they are in the second round:**
-- Postgres `varchar` still becomes MySQL `text` (existing matrix row). No data is lost, but a
+- (Replaced by D64 in the third round.) Postgres `varchar` still becomes MySQL `text` (existing matrix row). No data is lost, but a
   Postgres `varchar` primary key then fails at `apply`, because MySQL cannot index `text`
   without a length. Changing the row to `varchar` breaks tables with several unlimited
   `varchar` columns instead (MySQL's row size limit), so it needs a rule that looks at the
   length, which the matrix cannot express.
-- Kinetica refuses a foreign key between two tables unless their shard keys match. A model
-  from another database can carry such keys; `apply` then fails on that table.
+- (Replaced by D66 in the third round.) Kinetica refuses a foreign key between two tables
+  unless their shard keys match. A model from another database can carry such keys; `apply`
+  then fails on that table.
 - Postgres array types have no matrix rows for BigQuery, Spanner, SQL Server, DB2 and Redshift.
 
+## Third round (2026-12-25)
+
+The owner's decisions on what the second round had left open: automate the setup scripts,
+turn driver telemetry off, take the recommended option for each of the four open translation
+questions, add a Linux ARM package. D59's first two points are replaced by D64 and D66.
+
+**D60. The setup scripts are in the repo and attached to each release by the release script.**
+`scripts/install/rosetta_setup.sh` and `.bat` carry a placeholder instead of a version;
+`scripts/github_release.sh` writes the version in and uploads both with the packages. A copy
+without a version refuses to run and says where to get the released one. Changes to the scripts
+themselves, compared with the ones published with 2.10.1:
+- The Linux package is asked for by the name the release script uploads (`linux-x64`). The
+  published script asked for `linux_x64`, a second copy that was uploaded by hand.
+- Linux on ARM is recognised (`aarch64`) and gets the new package (D61).
+- The download uses `curl`, and `wget` only where there is no `curl`. The published script
+  needed `wget`, which macOS does not have.
+- The PATH line goes into the settings file of the shell the user works in (`~/.zshrc` for zsh,
+  `~/.bashrc` for bash). The published script always took `~/.bashrc`, also on a Mac with zsh,
+  because the check it used can never be true inside a bash script. The settings file is no
+  longer loaded into the script; the script sets PATH for itself.
+- Windows: `rosetta init` is started with `call`, without which a batch file ends at that line,
+  and the PATH of the running window now gets the real folder (the published script used a
+  name that was never set). `setx` is left as it was.
+- Download addresses use `rosettadb/rosetta`, like the README and the release script.
+Checked here: the `.sh` on this Mac with a temp folder as home (download, unpack, PATH line,
+old Rosetta line replaced, other lines kept), and with a stand-in for the platform check as
+Linux x64 and Linux ARM. Not checked: the `.bat` (no Windows here) and the upload (needs the
+release token). `rosetta init` crashed with a NullPointerException when its input had ended,
+as when it is started from a script without a terminal; it now takes that as "skip", reads both
+answers through one reader, and the second question says "target" (it said "source" twice).
+
+**D61. Linux ARM package** (`linux-aarch64`): one more platform in `binary/build.gradle`, in
+the with-drivers bundles and in the release script. Built from a clean state, the package
+carries an ARM Linux Java, and `rosetta --version` and `transfer --help` run in an ARM Debian
+container. The Docker image of the project is still built from the x64 package only.
+
+**D62. Driver usage reporting is turned off.** Databricks 3.5.0 sends telemetry by default
+(`EnableTelemetry`, default 1 in the jar that ships; the public documentation says 0), and
+Google's BigQuery driver sends "diagnostic telemetry" by default (`EnableDiagnosticTelemetry`).
+`JDBCUtils.setJDBCAuth`, the one place every connection gets its properties, now adds the
+switch with the value 0 for `dbType` databricks and bigquery, unless the URL sets that switch
+itself. Other and unknown drivers get nothing extra. How it was checked:
+- read in both drivers' code that a connection property is honoured and what the value means;
+- Google's driver connects to the emulator with the switch; Databricks gets as far as the network;
+- the old Simba BigQuery driver, which does not know the switch, ignores it.
+Not checked: watching the network of a real Databricks or BigQuery connection.
+
+**D63. Postgres `bit` and `interval` go to Oracle as `varchar2`** (rows 1960 and 904). Oracle
+has no bit type, and a Postgres interval mixes months and days, which neither Oracle interval
+type holds. Tried against Oracle Free: `bit(8)` arrives as `10110001`, `bit(1)` as `1`/`0`,
+the interval as Postgres writes it. No converter was needed.
+
+**D64. Postgres `varchar` goes to MySQL `varchar`** (row 413, replaces the first point of D59).
+A `varchar` with a length keeps it and can be a primary key or foreign key; one without a
+length, or longer than MySQL accepts, is written as `text`. The size rules of the DDL got the
+option "another type when there is no usable size" for this (`SizedTypeName.lengthOrType`).
+It applies to every source that goes to a MySQL `varchar`: before, such a column got
+`varchar(16383)`, and a table with two of them was refused by MySQL for its row size.
+
+**D65. Decimals go to Kinetica as `decimal`** (rows 148, 397, 1798), with the precision and
+scale of the source up to Kinetica's 28 digits. Differs in one point from what was announced
+("`double` when there is no size or it is wider than 28"):
+- no limit at all (Oracle `NUMBER` without a size, Postgres `NUMERIC` without a size) → `double`, as announced;
+- more than 28 digits but a real size (38 in Snowflake, BigQuery, SQL Server) → `decimal(28,scale)`,
+  not `double`. That is what the other Kinetica `decimal` rows already did, it keeps such values
+  exact up to 28 digits, and a value that does not fit fails with a message instead of being rounded.
+Known edge: a MySQL `decimal(65,30)` becomes `decimal(28,28)`, which has no room before the
+decimal point. MySQL only has such a column when it was itself created from an unlimited decimal.
+
+**D66. A Kinetica table whose foreign key is refused is created without it** (replaces the
+second point of D59). Kinetica writes foreign keys inside `CREATE TABLE` and accepts them only
+when the shard keys of both tables line up. When a `CREATE TABLE` with foreign keys fails,
+`apply` runs it again without them and prints a warning naming each key and Kinetica's reason.
+A table that fails without its keys too is still an error. A later `apply` of the same model
+will try to add the key again and Kinetica will refuse it again.
+
+**D67. A Postgres bit field arrived in MySQL as a single 1, with no message.** Found while
+checking D64; it was like this in the first two rounds (the table counted as copied). The
+Postgres driver hands `bit(8)` over as the text `10110001`, and the MySQL driver turns any
+text sent to a `BIT` column into true. Three changes:
+- The default converter no longer lets a driver decide what text means in a true/false column:
+  text that says true or false is passed on as such, anything else stops the table with a message.
+- New converter Postgres `bit` → MySQL `BIT`, which sends the number the bits spell.
+- New converter for a Postgres `bit` target from any source. Postgres → Postgres `bit(8)`
+  failed before as well.
+Tried with real databases: Postgres → MySQL and Postgres → Postgres carry `bit(8)`, `bit(1)`,
+`varbit` and empty values exactly. The Postgres → MySQL container test now checks it.
+
+**D68. Postgres `bit` to the other targets is left as it is.** The matrix sends it to Kinetica
+`int8`, SQL Server `bit`, BigQuery and Spanner `int64`, Snowflake `binary` and DB2 `blob`.
+A single bit fits. A field of several bits does not: into Kinetica it fails with a message
+(seen here), into SQL Server it now fails with a message through D67 (not run here); for the
+other four it was not tried. Text, as for Oracle and Redshift, would hold any bit field, but
+would also turn single-bit flags into text; that is a decision for the owner.
+
+**D69. Extracting indexes no longer makes the database recompute statistics.** The extractor
+asked the driver for exact index figures. The Oracle and SQL Server drivers answer that by
+recomputing the statistics of every table that is read: a change to the database being
+extracted, extra rights needed, and on Oracle a failure for tables with lower case names,
+which is what `apply` creates there from a Postgres or MySQL model. It now asks for approximate
+figures; only the index definitions are used. The `cardinality` written into the model for an
+index is then whatever the database last computed. The DB2 extractor has its own copy of the
+call and was not changed, because DB2 cannot be run here.
+
+**D70. A mistake of mine in the third round: one check wrote into the home directory.**
+The last publishing check was started without the option that sends its output to the temp
+folder, so Gradle published ten modules (`binary`, `cli`, `common`, `ddl`, `diff`,
+`queryhelper`, `source`, `test`, `transfer`, `translator`, version 2.10.1) into the default
+Maven folder, `~/.m2/repository/com/adaptivescale/`. If those folders held a 2.10.1 before,
+they were overwritten with builds of this working tree. Nothing was deleted, and the folder
+was not read or cleaned up afterwards, because it is outside the project and temp folders.
+The check was then run again correctly into the temp folder.
+
 ## For you to check
+
+- **The Maven folder in your home directory** (D70). Another project on this machine that takes
+  `com.adaptivescale:<module>:2.10.1` from the local Maven folder now gets builds of this
+  working tree. To remove them:
+  `rm -rf ~/.m2/repository/com/adaptivescale/{binary,cli,common,ddl,diff,queryhelper,source,test,transfer,translator}/2.10.1`
+- **Setup scripts** (D60): the Windows script and the upload step of the release script could
+  not be run here. The first release will show whether both scripts appear among its files.
+  The copies uploaded by hand (`rosetta_setup.*`, `rosetta-<version>-linux_x64.zip`) are no
+  longer needed.
+- **Postgres bit fields of several bits** to Kinetica, SQL Server, BigQuery, Spanner, Snowflake
+  and DB2 (D68).
 
 - **Do not release from the commit you pushed** (D58). Take the fix in this round first.
 - **Nothing in this round is committed.** Git is not available to the assistant; the changes are
@@ -392,13 +536,14 @@ no release should be built from it.**
   answer the driver's parameter lookup, D53).
 - **Snowflake**: independent of the driver, Snowflake is blocking plain password logins during
   2026; connections may need a programmatic access token in place of the password.
-- **Databricks 3.x and Google's BigQuery driver send usage telemetry by default**
-  (`EnableTelemetry=0` in the URL turns it off for Databricks). Worth a note for customers.
+- **Databricks 3.x and Google's BigQuery driver send usage telemetry by default.** Rosetta now
+  turns it off (D62); products that use the modules as libraries and open connections through
+  `JDBCUtils.setJDBCAuth` get the same. Not confirmed by watching a real connection.
 - **Redshift 2.3 checks the server certificate hostname by default** (currently only a warning).
 - **MySQL 26.10 officially supports server 8.4+.** It was run here against 8.4.
 - **Kinetica**: existing connection configs need `databaseName: kinetica` with the 7.2 driver (D45).
-  The two matrix rows that send `decimal` and `numeric` to a Kinetica `double` were left alone;
-  Kinetica 7.2 takes decimals up to 28 digits, so they could become `decimal` if you want.
+  Applying a translated model to Kinetica a second time tries to change columns Kinetica does
+  not let change (seen with a primary key column) and stops with Kinetica's message.
 - **Translation changes are breaking** (D50, D51): generated DDL and many type mappings differ
   from 2.x. A `diff` on a target created with 2.x will show changes. `V3_MATRIX_CHANGES.md` has
   every row; the Snowflake, DB2 and Redshift rows could only be checked against documentation.
@@ -408,8 +553,6 @@ no release should be built from it.**
   commands pass locally, but the first real CI run, JitPack build and release will be the actual
   test. CI runs the container tests (Postgres, MySQL, Oracle, SQL Server, Redshift emulator);
   they need Docker on the runner.
-- **The setup scripts** (`rosetta_setup.sh`, `.bat`) are not in the repo; they carry their own
-  version number and are attached to each release by hand (D44).
 - **DuckLake was not run.** **The DB2 test was never executed** (opt-in with
   `ROSETTA_TEST_DB2=true`, Intel-only image).
 - **Docker image**: the base changed to Debian slim (D37). If anything downstream relied on Alpine

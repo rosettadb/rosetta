@@ -53,6 +53,7 @@ Follow these steps to get started with RosettaDB:
 **Linux/MacOS**:
 
 - **Linux (x64)**: Compatible with 64-bit Intel/AMD processors.
+- **Linux (Arch64)**: For 64-bit ARM processors.
 - **MacOS (x64)**: For Intel-based Mac systems.
 - **MacOS (Arch64)**: For Apple Silicon (M1/M2) Mac systems.
 

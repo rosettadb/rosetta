@@ -12,7 +12,9 @@ public class MySqlColumnTypeName implements ColumnDataTypeName {
     private static final SizedTypeName SIZES = new SizedTypeName()
             // A source without limits gets the widest DECIMAL MySQL has.
             .decimal(65, 30, "(65,30)", "decimal", "numeric", "dec", "fixed")
-            .length(MAX_VARCHAR_LENGTH, "(" + MAX_VARCHAR_LENGTH + ")", MySqlColumnTypeName::lengthOf, "varchar")
+            // A VARCHAR without a length, or one longer than MySQL accepts, is written as TEXT.
+            // Giving it the longest VARCHAR instead fills MySQL's row size limit with one column.
+            .lengthOrType(MAX_VARCHAR_LENGTH, "text", MySqlColumnTypeName::lengthOf, "varchar")
             .length(255, "(255)", "char", "binary")
             .length(65535, "(255)", "varbinary")
             .length(64, "", "bit");

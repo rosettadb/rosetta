@@ -43,7 +43,7 @@ public class TransferIntegrationTest {
     private static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4").withUsername("root");
 
     @Test
-    @DisplayName("Postgres to MySQL: common types, decimals, money, inet, large numbers and foreign key order")
+    @DisplayName("Postgres to MySQL: common types, decimals, money, inet, large numbers, bit fields and foreign key order")
     void postgresToMySql() throws Exception {
         Connection postgres = postgresConnection("shop");
         Connection mysql = mysqlConnection();
@@ -53,6 +53,8 @@ public class TransferIntegrationTest {
                 + " active boolean, born date, seen timestamp, note text, photo bytea, settings json);"
                 + "CREATE TABLE shop.account_order (id int PRIMARY KEY, customer_id int NOT NULL REFERENCES shop.customer(id), items int);"
                 + "CREATE TABLE shop.big_number (id int PRIMARY KEY, amount bigint);"
+                + "CREATE TABLE shop.flag_set (code varchar(20) PRIMARY KEY, bits bit(8), one bit(1), label varchar);"
+                + "INSERT INTO shop.flag_set VALUES ('F-1', B'10110001', B'1', 'hello'), ('F-2', B'00000000', B'0', NULL);"
                 + "INSERT INTO shop.customer VALUES (1, 'Ada', 1234.50, '192.168.1.10', 10.125, 'abc', true, '1990-05-17',"
                 + " '2024-02-29 13:14:15', 'first', '\\xcafe', '{\"plan\": \"pro\"}');"
                 + "INSERT INTO shop.customer VALUES (2, 'Bob', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);"
@@ -71,7 +73,7 @@ public class TransferIntegrationTest {
         List<String> processed = result.getTables().stream()
                 .map(TableTransferResult::getTableName)
                 .collect(Collectors.toList());
-        assertEquals(3, processed.size());
+        assertEquals(4, processed.size());
         assertTrue(processed.indexOf("customer") < processed.indexOf("account_order"), processed.toString());
         TableTransferResult customer = result.getTables().get(processed.indexOf("customer"));
         TableTransferResult order = result.getTables().get(processed.indexOf("account_order"));
@@ -93,6 +95,18 @@ public class TransferIntegrationTest {
 
         // A Postgres bigint becomes a MySQL bigint, so a number beyond the 32-bit range arrives whole.
         assertEquals("9007199254740993", onMySql("SELECT amount FROM shop.big_number WHERE id = 1"));
+
+        // A varchar with a length stays a varchar, so it can be a primary key in MySQL;
+        // one without a length becomes text. Bit fields arrive bit for bit.
+        TableTransferResult flagSet = result.getTables().get(processed.indexOf("flag_set"));
+        assertEquals(Status.COPIED, flagSet.getStatus(), flagSet.getMessage());
+        assertEquals("code=varchar(20),label=text", onMySql("SELECT GROUP_CONCAT(CONCAT(column_name, '=', column_type)"
+                + " ORDER BY column_name) FROM information_schema.columns WHERE table_schema = 'shop'"
+                + " AND table_name = 'flag_set' AND column_name IN ('code', 'label')"));
+        assertEquals("F-1|10110001|1|hello", onMySql("SELECT CONCAT_WS('|', code, LPAD(BIN(bits), 8, '0'), BIN(one), label)"
+                + " FROM shop.flag_set WHERE code = 'F-1'"));
+        assertEquals("F-2|00000000|0", onMySql("SELECT CONCAT_WS('|', code, LPAD(BIN(bits), 8, '0'), BIN(one))"
+                + " FROM shop.flag_set WHERE code = 'F-2'"));
         assertFalse(result.hasFailures());
     }
 

@@ -60,7 +60,39 @@ public class KineticaDDLGenerator implements DDL {
     private static final String GENERIC_INDEX_FORMAT = "%s INDEX (%s)";
     private static final String ADD_FOREIGN_KEY_FORMAT = "FOREIGN KEY (\"%s\") REFERENCES \"%s\".\"%s\" (\"%s\") AS \"%s\"";
 
+    // Matches one foreign key written by ADD_FOREIGN_KEY_FORMAT inside CREATE TABLE, with the comma before it.
+    private static final java.util.regex.Pattern FOREIGN_KEY_IN_CREATE_TABLE = java.util.regex.Pattern.compile(
+            ",\\s*(FOREIGN KEY \\(\"[^\"]*\"\\) REFERENCES \"[^\"]*\"\\.\"[^\"]*\" \\(\"[^\"]*\"\\) AS \"[^\"]*\")");
+
     private final ColumnSQLDecoratorFactory columnSQLDecoratorFactory = new KineticaColumnDecoratorFactory();
+
+    /**
+     * The foreign keys written inside a CREATE TABLE statement of this generator, in the
+     * order they appear. Empty for any other statement.
+     */
+    public static List<String> foreignKeysInCreateTable(String statement) {
+        List<String> foreignKeys = new ArrayList<>();
+        if (isCreateTable(statement)) {
+            java.util.regex.Matcher matcher = FOREIGN_KEY_IN_CREATE_TABLE.matcher(statement);
+            while (matcher.find()) {
+                foreignKeys.add(matcher.group(1));
+            }
+        }
+        return foreignKeys;
+    }
+
+    /** The same CREATE TABLE statement without its foreign keys. Any other statement is returned as it is. */
+    public static String createTableWithoutForeignKeys(String statement) {
+        if (!isCreateTable(statement)) {
+            return statement;
+        }
+        return FOREIGN_KEY_IN_CREATE_TABLE.matcher(statement).replaceAll("");
+    }
+
+    private static boolean isCreateTable(String statement) {
+        String start = statement.trim().toUpperCase(Locale.ROOT);
+        return start.startsWith("CREATE ") && start.contains("TABLE") && !start.startsWith("CREATE SCHEMA");
+    }
 
     @Override
     public String createColumn(Column column) {
