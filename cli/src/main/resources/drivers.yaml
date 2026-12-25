@@ -5,34 +5,57 @@
 # (binary/build.gradle reads this file).
 # A .jar link is one driver. A .zip link is a driver made of several jars; it is unpacked into
 # a subfolder of its own.
+# 'dbType' is the dbType of the connections the driver is for ('rosetta capabilities' reports it).
+# Two versions of one driver can be installed side by side: the newest is used unless a
+# connection names the other with 'driver:' (see docs/markdowns/drivers.md).
 - name: Google Cloud BigQuery 1.13.1
+  dbType: bigquery
   link: https://repo1.maven.org/maven2/com/google/cloud/google-cloud-bigquery-jdbc/1.13.1/google-cloud-bigquery-jdbc-1.13.1-all.jar
   bundled: true
 - name: Snowflake 4.4.2
+  dbType: snowflake
   link: https://repo1.maven.org/maven2/net/snowflake/snowflake-jdbc/4.4.2/snowflake-jdbc-4.4.2.jar
   bundled: true
 - name: Postgresql 42.7.15
+  dbType: postgres
   link: https://jdbc.postgresql.org/download/postgresql-42.7.15.jar
   bundled: true
 - name: MySQL 26.10.0
+  dbType: mysql
   link: https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/26.10.0/mysql-connector-j-26.10.0.jar
 - name: Kinetica 7.2.3.36
+  dbType: kinetica
   link: https://repo1.maven.org/maven2/com/kinetica/kinetica-jdbc/7.2.3.36/kinetica-jdbc-7.2.3.36-jar-with-dependencies.jar
   bundled: true
 - name: Google Cloud Spanner 2.53.0
+  dbType: spanner
   link: https://repo1.maven.org/maven2/com/google/cloud/google-cloud-spanner-jdbc/2.53.0/google-cloud-spanner-jdbc-2.53.0-single-jar-with-dependencies.jar
 - name: SQL Server 13.6.3
+  dbType: sqlserver
   link: https://repo1.maven.org/maven2/com/microsoft/sqlserver/mssql-jdbc/13.6.3.jre11/mssql-jdbc-13.6.3.jre11.jar
 - name: DB2 12.1.5.0
+  dbType: db2
   link: https://repo1.maven.org/maven2/com/ibm/db2/jcc/12.1.5.0/jcc-12.1.5.0.jar
 - name: Oracle 23.26.4.0.0
+  dbType: oracle
   link: https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc11/23.26.4.0.0/ojdbc11-23.26.4.0.0.jar
 - name: Redshift 2.3.1
+  dbType: redshift
   link: https://s3.amazonaws.com/redshift-downloads/drivers/jdbc/2.3.1/redshift-jdbc42-2.3.1.jar
   bundled: true
 - name: DuckDB 2.0.1.0
+  dbType: duckdb
   link: https://repo1.maven.org/maven2/org/duckdb/duckdb_jdbc/2.0.1.0/duckdb_jdbc-2.0.1.0.jar
   bundled: true
 - name: Databricks 3.5.0
+  dbType: databricks
   link: https://repo1.maven.org/maven2/com/databricks/databricks-jdbc/3.5.0/databricks-jdbc-3.5.0.jar
+  bundled: true
+- name: DuckDB 1.5.6.0
+  dbType: duckdb
+  link: https://repo1.maven.org/maven2/org/duckdb/duckdb_jdbc/1.5.6.0/duckdb_jdbc-1.5.6.0.jar
+  bundled: true
+- name: SQLite 3.55.0.0
+  dbType: sqlite
+  link: https://repo1.maven.org/maven2/org/xerial/sqlite-jdbc/3.55.0.0/sqlite-jdbc-3.55.0.0.jar
   bundled: true

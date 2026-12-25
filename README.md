@@ -140,6 +140,7 @@ RosettaDB provides a comprehensive set of commands to cover various aspects of d
 - **[config](docs/markdowns/config.md)**: Manage RosettaDB configuration settings.
 - **[init](docs/markdowns/init.md)**: Initialize a new RosettaDB project with required configuration files.
 - **[validate](docs/markdowns/validate.md)**: Validate database connections.
+- **[capabilities](docs/markdowns/capabilities.md)**: Print what this version supports for each database, as JSON, for programs that drive RosettaDB.
 - **[drivers](docs/markdowns/drivers.md)**: List and manage supported database drivers.
 - **[extract](docs/markdowns/extract.md)**: Extract schema metadata from a source database.
 - **[compile](docs/markdowns/compile.md)**: Compile DBML models into target DDL statements.

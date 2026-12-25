@@ -90,6 +90,7 @@ allprojects { tasks.withType(Test).configureEach {
 | 12 | Transfer (MySQL streaming, generated/identity columns, self-referencing keys) | DONE |
 | 13 | Wrap-up: full test run, docs | DONE |
 | 14 | Third round: setup scripts, Linux ARM, telemetry off, open translation decisions | DONE |
+| 15 | Fourth round: what Rosetta Studio's Transfer screen needs | DONE |
 
 ## Phase 0: plan, decisions log, baseline
 
@@ -390,6 +391,45 @@ transfer 45, cli 55 (7 skipped: the opt-in DB2 tests).
 - **Written to the home folder by mistake**: `~/.m2/repository/com/adaptivescale/<module>/2.10.1`
   for ten modules (D70). Not removed; the command is in `V3_DECISIONS.md` under "For you to check".
 
+## Phase 15: fourth round (what Rosetta Studio's Transfer screen needs)
+
+- [x] `rosetta capabilities`: what this version can do, as JSON (D71)
+- [x] `transfer --progress-json`, behind it a `TransferListener`; rows counted only then (D72)
+- [x] `apply --safe-mode` and `apply --dry-run` (D73)
+- [x] `driver:` on a connection; DuckDB 1.5.6.0 next to 2.0.1.0, newest by default (D74)
+- [x] DuckDB and SQLite DDL: generator, executor, change comparator, change finder (D75, D76)
+- [x] 1462 translation rows for DuckDB and SQLite (D77, `V3_MATRIX_CHANGES.md`)
+- [x] DuckDB extraction fixes; SQLite extractor and converters; SQLite driver in the list (D78–D80)
+- [x] Schemas between databases with and without them (D81)
+- [x] Docs: `capabilities.md` (new), `transfer.md`, `apply.md`, `drivers.md`, `download_drivers.md`, README
+
+Runs of this round (logs in `$TMPDIR/rosetta-studio-transfer`), one at a time, none hung:
+
+| Run | What | Result | Time |
+|---|---|---|---|
+| t1 | `:common:test` | passed | 4s |
+| t2 | `:cli:compileJava :transfer:test` | passed | 5s |
+| t4 | `:ddl:test :translator:test :common:test` | 1 failed: a decimal whose size changes gave no ALTER (fixed) | 4s |
+| t5 | the same | passed | 5s |
+| t6–t9 | `:cli:test --tests integration.DuckDbTransferIntegrationTest` | 3 failures that were real (nullable, quote in a type name, HUGEINT digits, MySQL `tinyint(1)`), then passed | 12s each |
+| t10–t12 | `:cli:test --tests integration.SqliteTransferIntegrationTest` | failures that were real (time text, rounded decimal), then passed | 12–15s each |
+| t13 | `:binary:runtime` | passed | 6s |
+| t14 | `:common:test :translator:test :ddl:test :queryhelper:test :transfer:test :cli:test` | passed | 99s |
+| t15 | `compileJava compileTestJava` | passed | 5s |
+| t16 | the tests of t14 again, after `apply --dry-run` and the two tests rewritten without a loop | passed: `:ddl:test` and `:cli:test` ran, the other four were up to date (nothing they read had changed since t14) | 96s |
+| t17 | `:binary:runtime` | passed | 6s |
+
+With the image of t17, by hand in the temp folder (DuckDB 1.5.6 file into a new SQLite file):
+`capabilities` (`applyDryRun: true`), `extract`, `apply --dry-run` (prints `Changes: 1, drops: 0`
+and the two CREATE TABLE statements; the target stays empty), `apply --safe-mode`,
+`apply --dry-run` again (no changes), `transfer --progress-json`; then a table added to the
+target by hand: `apply --dry-run` prints `Changes: 1, drops: 1` with the DROP, `apply --safe-mode`
+ends with exit code 1 and the table is still there. Studio's transfer service was then run
+against the same image (DuckDB to SQLite, SQLite to DuckDB), and the DuckDB file it wrote was
+opened with the DuckDB 1.5.2 that Studio ships.
+
+Totals: common 21, translator 3, ddl 221 (10 skipped), queryhelper 4, transfer 47, cli 69 (7 skipped).
+
 ## Progress log
 
 - 2026-12-24: Plan written. Machine: Apple Silicon (arm64), Java 11 (Temurin 11.0.32),
@@ -445,3 +485,8 @@ transfer 45, cli 55 (7 skipped: the opt-in DB2 tests).
   found on the way (bit fields, Oracle index extraction, `init` without a terminal). Full test
   run green, packages rebuilt from a clean state, all containers removed. One check wrote into
   `~/.m2` by mistake (D70).
+- 2026-12-25: Phase 15 done (fourth round, D71–D82), for the Transfer screen of Rosetta Studio:
+  `capabilities`, `transfer --progress-json`, `apply --safe-mode` and `--dry-run`, `driver:` on
+  a connection with DuckDB 1.5.6 back next to 2.0.1, and DuckDB and SQLite as source and target
+  (DDL, 1462 matrix rows, extractor fixes, converters). Full test run green. Throwaway
+  containers were started and removed by the tests themselves; the owner's two were not touched.

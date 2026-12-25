@@ -16,6 +16,10 @@ public class Connection {
     private String userName;
     private String password;
     private Collection<String> tables = new ArrayList<>();
+    // Which JDBC driver to use when more than one in the drivers folder accepts the URL:
+    // the name, or a part of the name, of the driver's jar file or subfolder
+    // (for example "duckdb_jdbc-1"). Left out, the newest one is used.
+    private String driver;
     
     // DuckLake-specific fields
     private String duckdbDatabasePath;
@@ -140,6 +144,14 @@ public class Connection {
 
     public void setS3SecretAccessKey(String s3SecretAccessKey) {
         this.s3SecretAccessKey = s3SecretAccessKey;
+    }
+
+    public String getDriver() {
+        return driver;
+    }
+
+    public void setDriver(String driver) {
+        this.driver = driver;
     }
 
     public Map<String, String> toMap() {

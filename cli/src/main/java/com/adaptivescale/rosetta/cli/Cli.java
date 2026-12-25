@@ -7,9 +7,12 @@ import com.adaptivescale.rosetta.cli.model.Config;
 import com.adaptivescale.rosetta.cli.outputs.DbtSqlModelOutput;
 import com.adaptivescale.rosetta.cli.outputs.DbtYamlModelOutput;
 import com.adaptivescale.rosetta.cli.outputs.StringOutput;
+import com.adaptivescale.rosetta.cli.outputs.TransferProgressJson;
 import com.adaptivescale.rosetta.cli.outputs.YamlModelOutput;
+import com.adaptivescale.rosetta.cli.services.CapabilitiesService;
 import com.adaptivescale.rosetta.common.models.Database;
 import com.adaptivescale.rosetta.common.DriverManagerDriverProvider;
+import com.adaptivescale.rosetta.common.helpers.DatabaseTraits;
 import com.adaptivescale.rosetta.common.models.DriverInfo;
 import com.adaptivescale.rosetta.common.models.Table;
 import com.adaptivescale.rosetta.common.models.dbt.DbtModel;
@@ -205,7 +208,13 @@ class Cli implements Callable<Void> {
     @CommandLine.Command(name = "apply", description = "Get current model and compare with state of database," +
             " generate ddl for changes and apply to database. ", mixinStandardHelpOptions = true)
     private void apply(@CommandLine.Option(names = {"-s", "--source"}, required = true) String sourceName,
-                       @CommandLine.Option(names = {"-m", "--model"}, defaultValue = DEFAULT_MODEL_YAML) String model) throws Exception {
+                       @CommandLine.Option(names = {"-m", "--model"}, defaultValue = DEFAULT_MODEL_YAML) String model,
+                       @CommandLine.Option(names = {"--safe-mode"},
+                               description = "Change nothing when a table, view, column or foreign key would be dropped,"
+                                       + " whatever 'safeMode' the model says.") boolean safeMode,
+                       @CommandLine.Option(names = {"--dry-run"},
+                               description = "Print the statements that would be run and how many of the changes"
+                                       + " drop something, and change nothing.") boolean dryRun) throws Exception {
         requireConfig(config);
 
         Connection source = getSourceConnection(sourceName);
@@ -242,8 +251,22 @@ class Cli implements Callable<Void> {
             return;
         }
 
-        if (changes.stream().filter(change -> change.getStatus().equals(Change.Status.DROP)).findFirst().isPresent() &&
-                expectedDatabase.getSafeMode()) {
+        long drops = changes.stream().filter(change -> change.getStatus().equals(Change.Status.DROP)).count();
+        if (dryRun) {
+            // The first line is read by programs: keep its form.
+            System.out.println("Changes: " + changes.size() + ", drops: " + drops);
+            System.out.println(DDLFactory.changeHandler(source.getDbType()).createDDLForChanges(changes)
+                    .replace("\r", "\n").replaceAll("(?m)^[ \t]*\n", ""));
+            return;
+        }
+
+        if (drops > 0 && (safeMode || expectedDatabase.getSafeMode())) {
+            if (safeMode) {
+                // Asked for on the command line: the caller must not take "nothing was changed" for success.
+                throw new RuntimeException("Nothing was changed: applying the model would drop something in the"
+                        + " database and safe mode is on. Run 'rosetta apply -s " + sourceName + " --dry-run' to see"
+                        + " what would be dropped.");
+            }
             log.info("Not going to perform the changes because there are DROP operations and the safe mode is enabled.");
             return;
         }
@@ -706,7 +729,10 @@ class Cli implements Callable<Void> {
                           @CommandLine.Option(names = {"-t", "--target"}, required = true, paramLabel = "<connection>",
                                   description = "Connection to write to.") String targetName,
                           @CommandLine.Option(names = {"--batch-size"}, defaultValue = "1000", paramLabel = "<rows>",
-                                  description = "Rows read and written at a time (default: ${DEFAULT-VALUE}).") int batchSize
+                                  description = "Rows read and written at a time (default: ${DEFAULT-VALUE}).") int batchSize,
+                          @CommandLine.Option(names = {"--progress-json"},
+                                  description = "Also print the progress as one JSON object per line, for a program"
+                                          + " that shows it. The rows of each source table are counted first.") boolean progressJson
     ) throws Exception {
         requireConfig(config);
 
@@ -717,9 +743,19 @@ class Cli implements Callable<Void> {
 
         log.info("Copying {} tables from {} to {}.", sourceModel.getTables().size(), sourceName, targetName);
 
+        TransferOptions options = new TransferOptions().setBatchSize(batchSize);
+        TransferProgressJson progress = null;
+        if (progressJson) {
+            progress = new TransferProgressJson(System.out, sourceName, targetName);
+            options.setListener(progress).setCountRows(true);
+        }
+
         TransferResult result = TransferFactory.transfer(source, target, new DriverManagerDriverProvider(),
-                        ConverterRegistry.load(), new TransferOptions().setBatchSize(batchSize))
+                        ConverterRegistry.load(), options)
                 .transfer(sourceModel, targetModel);
+        if (progress != null) {
+            progress.finished(result);
+        }
 
         long failed = result.count(TableTransferResult.Status.FAILED);
         log.info("Transfer finished: {} tables copied ({} rows), {} skipped, {} failed.",
@@ -750,6 +786,18 @@ class Cli implements Callable<Void> {
             throw new RuntimeException(String.format("Can not find %s in directory %s.", DEFAULT_MODEL_YAML, workspace));
         }
         return models.get(0);
+    }
+
+    @CommandLine.Command(name = "capabilities", description = "Print what this version of rosetta can do, as JSON:"
+            + " its commands and newer options, what is supported for each database, and which"
+            + " pairs of databases 'transfer' works for. Meant for programs that drive rosetta.",
+            mixinStandardHelpOptions = true)
+    private void capabilities() throws IOException {
+        Map<String, Object> capabilities = CapabilitiesService.describe(
+                VersionProvider.readVersion(),
+                spec.subcommands().keySet(),
+                DriverHelper.getDrivers(Path.of(DEFAULT_DRIVERS_YAML)));
+        System.out.println(new ObjectMapper().writerWithDefaultPrettyPrinter().writeValueAsString(capabilities));
     }
 
     @CommandLine.Command(name = "drivers", description = "Show available drivers for download", mixinStandardHelpOptions = true)
@@ -832,6 +880,17 @@ class Cli implements Callable<Void> {
             translatedModels = getDatabases(sourceWorkspace)
                     .map(translateDatabases(translator))
                     .collect(Collectors.toList());
+        }
+
+        // The model keeps the schemas of the source. Between a database with schemas and one
+        // without (SQLite) that can not stay: the target has no schema to put the tables in, or
+        // the source has none to carry over, and the tables go where the target connection says.
+        boolean sourceHasSchemas = DatabaseTraits.hasSchemas(source.getDbType());
+        boolean targetHasSchemas = DatabaseTraits.hasSchemas(target.getDbType());
+        if (!targetHasSchemas) {
+            translatedModels.forEach(model -> DatabaseTraits.removeSchemas(model.getValue()));
+        } else if (!sourceHasSchemas && target.getSchemaName() != null && !target.getSchemaName().isBlank()) {
+            translatedModels.forEach(model -> DatabaseTraits.moveToSchema(model.getValue(), target.getSchemaName()));
         }
 
         translatedModels.forEach(writeOutput(targetWorkspace));

@@ -83,31 +83,107 @@ public final class DriverFolder {
 
     /**
      * Finds the driver in the folder that accepts the URL.
+     * When several drivers accept it, the newest one by name is used.
      *
      * @return the driver, or null when no driver in the folder accepts the URL
      */
     public synchronized Driver findDriver(String url) {
-        Group chosenGroup = null;
-        Driver chosen = null;
+        return findDriver(url, null);
+    }
+
+    /**
+     * Finds the driver in the folder that accepts the URL.
+     *
+     * Several drivers may accept one URL: two versions of the same driver kept side by side
+     * (DuckDB 1.x next to DuckDB 2.x). {@code preferred} picks among them: it is the name, or
+     * a part of the name, of the driver's jar file or subfolder. Without it the newest one by
+     * name is used ("duckdb_jdbc-2.0.1.0.jar" before "duckdb_jdbc-1.5.6.0.jar").
+     *
+     * @param preferred the driver the connection asks for; null or blank for none
+     * @return the driver, or null when no driver in the folder accepts the URL
+     * @throws IllegalArgumentException when drivers accept the URL but none has the preferred name
+     */
+    public synchronized Driver findDriver(String url, String preferred) {
+        List<Group> acceptingGroups = new ArrayList<>();
+        List<Driver> acceptingDrivers = new ArrayList<>();
         for (Group group : groups()) {
             Driver match = group.driverFor(url);
-            if (match == null) {
+            if (match != null) {
+                acceptingGroups.add(group);
+                acceptingDrivers.add(match);
+            }
+        }
+        if (acceptingGroups.isEmpty()) {
+            return null;
+        }
+
+        boolean named = preferred != null && !preferred.isBlank();
+        String wanted = named ? preferred.trim().toLowerCase(Locale.ROOT) : null;
+        int chosen = -1;
+        for (int index = 0; index < acceptingGroups.size(); index++) {
+            String name = acceptingGroups.get(index).name;
+            if (named && !name.toLowerCase(Locale.ROOT).contains(wanted)) {
                 continue;
             }
-            if (chosen == null) {
-                chosenGroup = group;
-                chosen = match;
-            } else {
-                log.warn("Two drivers in {} accept this connection URL: '{}' and '{}'. Using '{}'."
-                                + " Remove the one you do not need.",
-                        folder, chosenGroup.name, group.name, chosenGroup.name);
+            if (chosen < 0 || compareNames(name, acceptingGroups.get(chosen).name) > 0) {
+                chosen = index;
             }
         }
-        if (chosen != null) {
-            activate(chosenGroup);
-            log.debug("Using JDBC driver {} from '{}'", chosen.getClass().getName(), chosenGroup.name);
+        List<String> names = acceptingGroups.stream().map(group -> group.name).collect(Collectors.toList());
+        if (chosen < 0) {
+            throw new IllegalArgumentException(String.format("No JDBC driver named '%s' accepts this connection URL."
+                    + " Drivers in %s that accept it: %s.", preferred.trim(), folder, String.join(", ", names)));
         }
-        return chosen;
+
+        Group chosenGroup = acceptingGroups.get(chosen);
+        if (acceptingGroups.size() > 1) {
+            log.debug("Several drivers in {} accept this connection URL: {}. Using '{}'{}.",
+                    folder, String.join(", ", names), chosenGroup.name,
+                    named ? " (the connection asks for '" + preferred.trim() + "')"
+                            : ", the newest by name; set 'driver' on the connection to use another");
+        }
+        activate(chosenGroup);
+        log.debug("Using JDBC driver {} from '{}'", acceptingDrivers.get(chosen).getClass().getName(), chosenGroup.name);
+        return acceptingDrivers.get(chosen);
+    }
+
+    /**
+     * Compares two driver names the way versions are read: runs of digits as numbers, the
+     * rest as text without regard to case. "driver-10.jar" comes after "driver-9.jar".
+     */
+    static int compareNames(String first, String second) {
+        int i = 0;
+        int j = 0;
+        while (i < first.length() && j < second.length()) {
+            char a = first.charAt(i);
+            char b = second.charAt(j);
+            if (Character.isDigit(a) && Character.isDigit(b)) {
+                int endA = i;
+                while (endA < first.length() && Character.isDigit(first.charAt(endA))) {
+                    endA++;
+                }
+                int endB = j;
+                while (endB < second.length() && Character.isDigit(second.charAt(endB))) {
+                    endB++;
+                }
+                java.math.BigInteger numberA = new java.math.BigInteger(first.substring(i, endA));
+                java.math.BigInteger numberB = new java.math.BigInteger(second.substring(j, endB));
+                int byNumber = numberA.compareTo(numberB);
+                if (byNumber != 0) {
+                    return byNumber;
+                }
+                i = endA;
+                j = endB;
+            } else {
+                int byLetter = Character.compare(Character.toLowerCase(a), Character.toLowerCase(b));
+                if (byLetter != 0) {
+                    return byLetter;
+                }
+                i++;
+                j++;
+            }
+        }
+        return Integer.compare(first.length() - i, second.length() - j);
     }
 
     /**

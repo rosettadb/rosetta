@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -85,9 +86,60 @@ class DriverFolderTest {
         Class<?> second = loaders.get(1).loadClass("org.h2.Driver");
         assertNotSame(first, second);
 
-        // Both accept the URL; the first one by name is used.
+        // Both accept the URL; the newest one by name is used.
         Driver driver = DriverFolder.current().findDriver(H2_URL);
-        assertSame(first, driver.getClass());
+        assertSame(second, driver.getClass());
+    }
+
+    @Test
+    void twoVersionsOfADriverTheNewestIsUsed() throws Exception {
+        Files.copy(h2Jar(), folder.resolve("h2-1.5.6.0.jar"));
+        Files.copy(h2Jar(), folder.resolve("h2-2.0.1.0.jar"));
+        Files.copy(h2Jar(), folder.resolve("h2-1.10.0.0.jar"));
+        DriverFolder.use(folder, ClassLoader.getPlatformClassLoader());
+        List<ClassLoader> loaders = DriverFolder.current().classLoaders();
+        // Groups are in file-name order: 1.10.0.0, 1.5.6.0, 2.0.1.0.
+        assertEquals(List.of("h2-1.10.0.0.jar", "h2-1.5.6.0.jar", "h2-2.0.1.0.jar"), DriverFolder.current().groupNames());
+
+        Driver driver = DriverFolder.current().findDriver(H2_URL);
+
+        assertSame(loaders.get(2).loadClass("org.h2.Driver"), driver.getClass());
+    }
+
+    @Test
+    void aConnectionCanNameTheDriverItWants() throws Exception {
+        Files.copy(h2Jar(), folder.resolve("h2-1.5.6.0.jar"));
+        Files.copy(h2Jar(), folder.resolve("h2-2.0.1.0.jar"));
+        DriverFolder.use(folder, ClassLoader.getPlatformClassLoader());
+        List<ClassLoader> loaders = DriverFolder.current().classLoaders();
+        Connection connection = new Connection();
+        connection.setUrl(H2_URL);
+        connection.setDriver("H2-1");
+
+        Driver driver = new DriverManagerDriverProvider().getDriver(connection);
+
+        assertSame(loaders.get(0).loadClass("org.h2.Driver"), driver.getClass());
+        assertEquals(1, selectOne(driver));
+    }
+
+    @Test
+    void aNamedDriverThatIsNotThereIsAnError() throws Exception {
+        Files.copy(h2Jar(), folder.resolve("h2-2.0.1.0.jar"));
+        DriverFolder.use(folder, ClassLoader.getPlatformClassLoader());
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> DriverFolder.current().findDriver(H2_URL, "h2-1"));
+
+        assertTrue(error.getMessage().contains("No JDBC driver named 'h2-1'"), error.getMessage());
+        assertTrue(error.getMessage().contains("h2-2.0.1.0.jar"), error.getMessage());
+    }
+
+    @Test
+    void driverNamesAreComparedAsVersions() {
+        assertTrue(DriverFolder.compareNames("duckdb_jdbc-2.0.1.0.jar", "duckdb_jdbc-1.5.6.0.jar") > 0);
+        assertTrue(DriverFolder.compareNames("driver-10.jar", "driver-9.jar") > 0);
+        assertTrue(DriverFolder.compareNames("driver-1.2", "driver-1.2.1") < 0);
+        assertEquals(0, DriverFolder.compareNames("H2.jar", "h2.jar"));
     }
 
     @Test

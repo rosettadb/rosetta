@@ -5,9 +5,10 @@ Anything that needs your attention is under "For you to check" at the end.
 
 ## Summary
 
-Three rounds. The first round (phases 0–6, decisions D1–D40) was committed and pushed by the
-owner. The second round (phases 7–13, decisions D41–D59) and the third round (phase 14,
-decisions D60–D70) are in the working tree, not committed.
+Four rounds. The first round (phases 0–6, decisions D1–D40) was committed and pushed by the
+owner. The second round (phases 7–13, decisions D41–D59), the third round (phase 14,
+decisions D60–D70) and the fourth round (phase 15, decisions D71–D82, what Rosetta Studio's
+Transfer screen needs) are in the working tree, not committed.
 
 **Read D70 as well**: one check of the third round wrote build results into the Maven folder of
 the home directory by mistake. Nothing in the project depends on it, but it needs your eyes.
@@ -512,7 +513,126 @@ they were overwritten with builds of this working tree. Nothing was deleted, and
 was not read or cleaned up afterwards, because it is outside the project and temp folders.
 The check was then run again correctly into the temp folder.
 
+## Fourth round (2026-12-25): what Rosetta Studio needs to offer `transfer`
+
+Agreed with the owner while the Transfer screen of Rosetta Studio was designed: a command
+that says what this version can do, progress a program can read, a way to look before
+`apply` changes a database, DuckDB 1.x back next to 2.x, and DuckDB and SQLite as source
+and target of a transfer.
+
+**D71. New command `rosetta capabilities`.** Prints JSON: version, commands, options that were
+added over time (`features`), per `dbType` what is there for it, and the transfer pairs. It
+is built from the registered modules, the translation matrix and `drivers.yaml`
+(`CapabilitiesService`), so it can not drift from the code. A pair is listed when the source
+translates into the target (or both are the same kind) and the target has a DDL generator,
+executor and change comparator. The only hand-kept list is `transfer_verified.yaml`: the pairs
+that were run end to end. `drivers.yaml` got an optional `dbType` per driver for this.
+The format has a `schemaVersion`; fields are only added.
+
+**D72. `transfer --progress-json`.** One JSON object per line with an `event` field, between
+the ordinary messages: the plan, and per table start, counting, count, rows after every
+batch, end. Behind it is a `TransferListener` in the `transfer` module, so library users get
+the same without the CLI. The rows are counted (`SELECT COUNT(*)`) only when the option is
+given, after the check that the target table is empty, so a skipped table costs no count.
+The count has its own "counting" event because it can take long on a large table.
+
+**D73. `apply --safe-mode` and `apply --dry-run`.** `apply` drops what is in the database but
+not in the model, and `safeMode` is false unless the model says otherwise. `--safe-mode`
+forces it for one run and ends with an error (exit code 1) when something would be dropped:
+a program must not take "nothing was changed" for success. The model's own `safeMode: true`
+keeps its old behaviour (a message, exit code 0). `--dry-run` prints `Changes: N, drops: M`
+and the statements, and changes nothing. `diff` was not usable for this: it reports the
+differences in how a driver spells a type (`integer` against `INTEGER`) as changes.
+
+**D74. A connection can name its driver; DuckDB 1.5.6.0 is back next to 2.0.1.0.** Two drivers
+that accept one URL used to mean a warning and "the first by name". Now the newest by name is
+used (`duckdb_jdbc-2.0.1.0.jar` before `duckdb_jdbc-1.5.6.0.jar`; digits compared as numbers),
+and a connection picks another with `driver: <part of the file or folder name>`. A name that
+matches nothing is an error that lists the drivers that accept the URL. The message about two
+drivers is now only shown with `--verbose`, since two versions side by side are intended.
+Tried with the built CLI: a file created by 1.5.6 is read and written by 2.0.1 and stays
+readable for 1.5.6; **a file created by 2.0.1 can not be opened by 1.5.6** (storage version 69,
+1.5.6 reads 64 to 68). Rosetta Studio ships DuckDB 1.5, so it sets `driver: duckdb_jdbc-1`.
+DuckDB 1 is appended to `drivers.yaml` (position 13) and bundled.
+
+**D75. DuckDB and SQLite can be created and changed (`compile`, `apply`).** Both take a foreign
+key only inside CREATE TABLE. One generator for that (`InlineForeignKeyDDLGenerator`), with a
+small subclass each: keys are written inside CREATE TABLE (a key over several columns as one
+key again), tables are created referenced tables first, and a key that would have to be
+added to, changed on or removed from an existing table is left alone with a warning.
+DuckDB: no `ON DELETE` rules (it refuses them); a key to the table itself or between tables
+that reference each other is left out with a warning, because DuckDB checks a key against the
+rows from before the statement and such a table could never be filled; a decimal without a
+size becomes `DECIMAL(38,10)`. SQLite: no schemas, no change of a column's type or of the
+primary key afterwards. Statements are run one by one in one transaction
+(`StatementByStatementExecutor`): the SQLite driver runs only the first statement of a text.
+
+**D76. Change finders for DuckDB and SQLite compare what the database can tell apart.** DuckDB
+reports `DECIMAL(12,3)` and `VARCHAR`, a model says `decimal` and `text`; SQLite reports a size
+of 2000000000. Compared field by field, every existing table looked changed on every `apply`.
+`DefaultChangeFinder` got two protected methods (`sameColumn`, `findChangesForForeignKeys`,
+behaviour unchanged) and `InlineForeignKeyChangeFinder` overrides them: type names by their
+base name (`DuckDbTypeNames`), decimals by precision and scale, no foreign key changes on
+existing tables. A second `apply` of the same model now finds nothing.
+
+**D77. Translation rows for DuckDB and SQLite: 1462 new rows, built through Postgres.** Both are
+close to Postgres in their types. A row "other → DuckDB" is the Postgres type the other
+database's type already goes to, then that type in DuckDB; "DuckDB → other" is the Postgres
+type of the DuckDB type, then the existing Postgres row for the other database. The two hand
+written tables (Postgres ↔ DuckDB, Postgres ↔ SQLite) and the exceptions are in
+`V3_MATRIX_CHANGES.md`. `sapiq` has no rows to Postgres and got none.
+
+**D78. DuckDB extraction: two defects fixed.** Every column came out as NOT NULL: the extractor
+read `IS_NULLABLE` ("YES"/"NO") with `getBoolean`, which DuckDB's driver answers with false.
+And a type DuckDB reports with what it was declared with (`DECIMAL(12,3)`, `ENUM('a', 'b')`,
+`INTEGER[]`) found no translation row; such a column now carries the base name of its type as
+`fallbackType` (`decimal`, `enum`, `list`), which the translator already uses. The type name
+itself is unchanged, so existing models differ only in `nullable` and the added fallback.
+A type name with a quote in it also broke the translation lookup (the query was built by
+pasting the name in); quotes are now doubled.
+
+**D79. SQLite: an extractor and two converters.** The SQLite driver reports nullability only as
+text, a size of 2000000000 for "none", and for `DECIMAL(12,3)` a size of 15 (both parts added
+up); `SqliteColumnsExtractor` corrects these and gives a column with a type name of its own
+the type it behaves like (SQLite's type affinity) as `fallbackType`. Writing: dates and times
+go in as the text SQLite's date functions read, because the driver stores the older Java date
+classes as milliseconds. Reading: a date, time or timestamp from its text, a decimal from its
+text form, 1 and 0 of a `BOOLEAN` column as true and false.
+
+**D80. A decimal SQLite would round is refused.** SQLite has no exact decimal: a number in a
+`DECIMAL` column becomes a floating point number, also when it is handed over as text, as soon
+as its first 15 digits survive that. `12345678901234567890.1234567891` arrived as
+`1.2345678901234567e+19`. The converter checks whether the value survives and stops the table
+with a message when it does not, like every other value that does not fit.
+
+**D81. Between a database with schemas and one without, the model's schema is adjusted.**
+`extract -t` keeps the schemas of the source. Going to SQLite they are taken off; coming from
+SQLite the tables get the schema of the target connection (`schemaName`) when it names one.
+Without this `apply` could not match the tables it had created and tried to create them again.
+
+**D82. Smaller things found on the way.** A failed batch on a wide table lost its reason: the
+first message repeats the whole statement and filled the 600 characters; it is now cut to half
+of that so the reason that follows stays. `SuspendedForeignKeys` no longer tries to run the
+empty statement a generator returns for a key it can not drop. DuckLake connections pass their
+`driver` on to the DuckDB connection they open.
+
+**Tests of this round.** common 21 (was 17), ddl 221 (213), transfer 47 (45), cli 69 (55, 7
+skipped): `DuckDbTransferIntegrationTest` (Postgres → DuckDB, DuckDB → Postgres, MySQL → DuckDB
+→ MySQL), `SqliteTransferIntegrationTest` (extract, Postgres ↔ SQLite, MySQL → SQLite → MySQL,
+SQLite ↔ DuckDB, the refused decimal), `CapabilitiesServiceTest`. Run with the built CLI in a
+temp folder: `capabilities`, `extract`, `apply --safe-mode` (also refused), `apply --dry-run`,
+`transfer --progress-json`, and the DuckDB driver choice in both directions.
+
 ## For you to check
+
+- **Fourth round, not tried against real services**: the DuckDB and SQLite rows for BigQuery,
+  DB2, Kinetica, Oracle, Redshift, Snowflake, Spanner and SQL Server come from the same
+  construction as the tested ones (D77) but were only run for Postgres and MySQL; those pairs
+  are `"verified": false` in `rosetta capabilities`.
+- **Fourth round, `--safe-mode` is all or nothing** (D73): one change that drops something
+  stops every change of that run, including the tables that would only be created.
+- **Fourth round, the with-drivers downloads grow** by DuckDB 1.5.6 (about 85 MB) and SQLite
+  (about 12 MB).
 
 - **The Maven folder in your home directory** (D70). Another project on this machine that takes
   `com.adaptivescale:<module>:2.10.1` from the local Maven folder now gets builds of this

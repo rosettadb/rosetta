@@ -66,6 +66,10 @@ public class DefaultTransfer implements Transfer {
         List<TablePair> pairs = planTables(sourceModel, targetModel, results);
         TableOrder order = TableOrder.of(pairs.stream().map(pair -> pair.targetTable).collect(Collectors.toList()));
         List<TablePair> ordered = inOrder(pairs, order);
+        TransferListener listener = options.getListener();
+        listener.planned(ordered.stream().map(TablePair::name).collect(Collectors.toList()));
+        // Source tables that have no table to go into.
+        results.forEach(this::report);
         SuspendedForeignKeys foreignKeys = SuspendedForeignKeys.plan(target.getDbType(), order);
         TransferDialect sourceDialect = TransferDialects.forDatabase(source.getDbType());
         TransferDialect targetDialect = TransferDialects.forDatabase(target.getDbType());
@@ -81,6 +85,7 @@ public class DefaultTransfer implements Transfer {
             try {
                 for (TablePair pair : ordered) {
                     TableTransferResult result;
+                    listener.tableStarted(pair.name());
                     try {
                         result = transferTable(pair, sourceJdbc, sourceQuote, sourceDialect,
                                 targetJdbc, targetQuote, targetDialect, targetTransactional);
@@ -126,6 +131,12 @@ public class DefaultTransfer implements Transfer {
             }
         }
         Set<String> computedByTheTarget = generatedColumns(targetJdbc, pair.targetTable);
+
+        TransferListener listener = options.getListener();
+        if (options.isCountRows()) {
+            listener.countingRows(pair.name());
+            listener.rowsCounted(pair.name(), countRows(sourceJdbc, sourceName));
+        }
 
         long rows = 0;
         TargetTable targetTable = null;
@@ -176,10 +187,12 @@ public class DefaultTransfer implements Transfer {
                         if (pending == options.getBatchSize()) {
                             writeBatch(statement, rows - pending + 1, rows);
                             pending = 0;
+                            listener.rowsCopied(pair.name(), rows);
                         }
                     }
                     if (pending > 0) {
                         writeBatch(statement, rows - pending + 1, rows);
+                        listener.rowsCopied(pair.name(), rows);
                     }
                 }
                 targetDialect.afterRows(targetJdbc, targetTable);
@@ -205,6 +218,20 @@ public class DefaultTransfer implements Transfer {
                             pair.name(), describe(e));
                 }
             }
+        }
+    }
+
+    /**
+     * The number of rows in a source table, or -1 when the database could not say.
+     * Only used to show progress; the copy does not depend on it.
+     */
+    private static long countRows(java.sql.Connection sourceJdbc, String sourceName) {
+        try (Statement count = sourceJdbc.createStatement();
+             ResultSet counted = count.executeQuery("SELECT COUNT(*) FROM " + sourceName)) {
+            return counted.next() ? counted.getLong(1) : -1;
+        } catch (SQLException | RuntimeException e) {
+            log.debug("The rows of {} could not be counted: {}", sourceName, e.getMessage());
+            return -1;
         }
     }
 
@@ -311,10 +338,8 @@ public class DefaultTransfer implements Transfer {
                         .collect(Collectors.toList());
             }
             if (sameName.size() != 1) {
-                TableTransferResult missing = TableTransferResult.failed(sourceTable.getName(),
-                        "no single table with this name in the target model");
-                report(missing);
-                results.add(missing);
+                results.add(TableTransferResult.failed(sourceTable.getName(),
+                        "no single table with this name in the target model"));
                 continue;
             }
             pairs.add(new TablePair(sourceTable, sameName.get(0)));
@@ -432,7 +457,8 @@ public class DefaultTransfer implements Transfer {
         return table.getColumns() == null ? Collections.emptyList() : table.getColumns();
     }
 
-    private static void report(TableTransferResult result) {
+    private void report(TableTransferResult result) {
+        options.getListener().tableFinished(result);
         switch (result.getStatus()) {
             case COPIED:
                 log.info("{}: {} rows copied", result.getTableName(), result.getRows());
@@ -447,13 +473,17 @@ public class DefaultTransfer implements Transfer {
 
     private static String describe(Exception exception) {
         String message = exception.getMessage() == null ? exception.getClass().getSimpleName() : exception.getMessage();
+        message = message.replaceAll("\\s+", " ").trim();
         if (exception instanceof SQLException) {
             SQLException next = ((SQLException) exception).getNextException();
             if (next != null && next.getMessage() != null && !message.contains(next.getMessage())) {
-                message = message + " | " + next.getMessage();
+                // The first message of a failed batch repeats the whole statement; the reason is in
+                // the next one. Keep room for it, or a wide table cuts the reason off.
+                String reason = next.getMessage().replaceAll("\\s+", " ").trim();
+                message = shorten(message, MAX_MESSAGE_LENGTH / 2) + " | " + reason;
             }
         }
-        return shorten(message.replaceAll("\\s+", " ").trim(), MAX_MESSAGE_LENGTH);
+        return shorten(message, MAX_MESSAGE_LENGTH);
     }
 
     private static String shorten(String text, int maxLength) {

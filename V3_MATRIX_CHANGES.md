@@ -372,3 +372,327 @@ What each of them needs from the generated DDL:
 Not changed, and worth knowing: a Postgres `bit` still goes to Kinetica `int8`, SQL Server `bit`,
 BigQuery and Spanner `int64`, Snowflake `binary` and DB2 `blob`. A single bit fits those; a
 field of several bits does not (see `V3_DECISIONS.md`, D68).
+
+## Rows added for DuckDB and SQLite (1462, fourth round)
+
+Rows 2946 to 4407. DuckDB and SQLite had no rows at all; they are now source and target
+for every database that has rows to and from Postgres (all but `sapiq`).
+
+The rows were not written one by one. DuckDB and SQLite are close to Postgres in their types,
+and every other database already has audited rows to and from Postgres, so each new row goes
+through Postgres:
+
+- **other → DuckDB**: the Postgres type the other database's type goes to (its existing row),
+  then that Postgres type in DuckDB (first table below). Sizes the existing row carries in
+  `translation_attribute.csv` are carried over.
+- **DuckDB → other**: the Postgres type of the DuckDB type (third table below), then the
+  existing row from that Postgres type to the other database.
+- **DuckDB ↔ SQLite**: the same, through Postgres on both sides.
+- SQLite likewise (second and fourth table).
+
+The four tables below are the hand-written part; they are also exactly the new rows between
+Postgres and the two databases.
+
+Not through Postgres, because no row to Postgres exists for them: BigQuery, Snowflake and
+SQL Server `geography` / `geometry` (text, like the Postgres geometric types), Kinetica
+`UNSIGNED_BIGINT` (a decimal of 20 digits), Redshift `super` (JSON), `bpchar`, `text`,
+`varbinary` and `varchar(36)`, SQL Server `numeric(`. One row deliberately differs from the
+way through Postgres: MySQL `bit` goes to `boolean` in both, because that is how MySQL's
+driver reports `TINYINT(1)`, the usual true/false column (a `BIT` of several bits does not fit
+and stops its table with a message).
+
+Choices worth knowing:
+
+- **Text where the value has no counterpart**: Postgres `bit`, `interval`, the geometric and
+  network types, `xml` and arrays go to `varchar` (DuckDB) or `text` (SQLite), as they do for
+  the other targets since the second round. DuckDB `interval`, `bit`, `struct`, `map`, lists,
+  arrays and `union` leave DuckDB as text.
+- **DuckDB `hugeint` and `uhugeint` → `numeric(39,0)`, `ubigint` → `numeric(20,0)`**: the full
+  range of each. Targets that keep fewer digits (38 on several) cap the size; a value beyond
+  that stops its table.
+- **SQLite has no exact decimal** (`decimal` there is a floating point number of about 15
+  digits), no time zone aware types, no uuid and no JSON type: `timestamptz`, `timetz`,
+  `uuid`, `json` go to `text`.
+- **SQLite as the source** has rows for the usual declared names; a column declared with any
+  other name is translated as the type SQLite treats it as (see `SqliteTypeNames`).
+
+Rows per pair: duckdb → sqlite: 35, sqlite → duckdb: 31; to DuckDB and to SQLite from each
+other database as many rows as that database has source types; from DuckDB 35 and from SQLite 31 rows per target.
+
+Checked by copying data: Postgres ↔ DuckDB, MySQL ↔ DuckDB, Postgres ↔ SQLite, MySQL ↔ SQLite,
+DuckDB ↔ SQLite (`DuckDbTransferIntegrationTest`, `SqliteTransferIntegrationTest`). The rows
+for the other databases come from the same construction and were not run.
+
+### Postgres → DuckDB
+
+| Type | Becomes |
+|---|---|
+| `character` | `varchar` |
+| `character varying` | `varchar` |
+| `cidr` | `varchar` |
+| `inet` | `varchar` |
+| `json` | `json` |
+| `macaddr` | `varchar` |
+| `macaddr8` | `varchar` |
+| `text` | `varchar` |
+| `uuid` | `uuid` |
+| `varchar` | `varchar` |
+| `boolean` | `boolean` |
+| `bool` | `boolean` |
+| `mpaa_rating` | `varchar` |
+| `_text` | `varchar` |
+| `tsvector` | `varchar` |
+| `bpchar` | `varchar` |
+| `interval` | `varchar` |
+| `txid_snapshot` | `varchar` |
+| `jsonb` | `json` |
+| `_numeric` | `varchar` |
+| `_interval` | `varchar` |
+| `bytea` | `blob` |
+| `bit` | `varchar` |
+| `bit varying` | `varchar` |
+| `int8` | `bigint` |
+| `smallint` | `smallint` |
+| `smallserial` | `smallint` |
+| `serial` | `integer` |
+| `integer` | `integer` |
+| `int` | `integer` |
+| `int4` | `integer` |
+| `year` | `integer` |
+| `int2` | `smallint` |
+| `bigint` | `bigint` |
+| `bigserial` | `bigint` |
+| `real` | `float` |
+| `money` | `decimal` |
+| `double precision` | `double` |
+| `numeric` | `decimal` |
+| `decimal` | `decimal` |
+| `date` | `date` |
+| `time` | `time` |
+| `float8` | `double` |
+| `timestamp` | `timestamp` |
+| `box` | `varchar` |
+| `circle` | `varchar` |
+| `polygon` | `varchar` |
+| `path` | `varchar` |
+| `line` | `varchar` |
+| `lseg` | `varchar` |
+| `xml` | `varchar` |
+| `tsquery` | `varchar` |
+| `timestamptz` | `timestamp with time zone` |
+| `timetz` | `time with time zone` |
+| `varbit` | `varchar` |
+| `float4` | `float` |
+| `point` | `varchar` |
+| `_bool` | `varchar` |
+| `_bit` | `varchar` |
+| `_box` | `varchar` |
+| `_bpchar` | `varchar` |
+| `_bytea` | `varchar` |
+| `_char` | `varchar` |
+| `_cidr` | `varchar` |
+| `_circle` | `varchar` |
+| `_date` | `varchar` |
+| `_float4` | `varchar` |
+| `_float8` | `varchar` |
+| `_int2` | `varchar` |
+| `_int4` | `varchar` |
+| `_int8` | `varchar` |
+| `_json` | `varchar` |
+| `_jsonb` | `varchar` |
+| `_line` | `varchar` |
+| `_lseg` | `varchar` |
+| `_macaddr` | `varchar` |
+| `_macaddr8` | `varchar` |
+| `_money` | `varchar` |
+| `_pg_lsn` | `varchar` |
+| `_point` | `varchar` |
+| `_polygon` | `varchar` |
+| `_time` | `varchar` |
+| `_uuid` | `varchar` |
+| `_varbit` | `varchar` |
+| `_varchar` | `varchar` |
+| `_xml` | `varchar` |
+| `_timestamp` | `varchar` |
+| `_path` | `varchar` |
+| `_tsquery` | `varchar` |
+| `_tsvector` | `varchar` |
+| `_txid_snapshot` | `varchar` |
+| `char` | `varchar` |
+| `timestamp with time zone` | `timestamp with time zone` |
+| `time with time zone` | `time with time zone` |
+
+### Postgres → SQLite
+
+| Type | Becomes |
+|---|---|
+| `character` | `varchar` |
+| `character varying` | `varchar` |
+| `cidr` | `text` |
+| `inet` | `text` |
+| `json` | `text` |
+| `macaddr` | `text` |
+| `macaddr8` | `text` |
+| `text` | `text` |
+| `uuid` | `text` |
+| `varchar` | `varchar` |
+| `boolean` | `boolean` |
+| `bool` | `boolean` |
+| `mpaa_rating` | `text` |
+| `_text` | `text` |
+| `tsvector` | `text` |
+| `bpchar` | `varchar` |
+| `interval` | `text` |
+| `txid_snapshot` | `text` |
+| `jsonb` | `text` |
+| `_numeric` | `text` |
+| `_interval` | `text` |
+| `bytea` | `blob` |
+| `bit` | `text` |
+| `bit varying` | `text` |
+| `int8` | `bigint` |
+| `smallint` | `smallint` |
+| `smallserial` | `smallint` |
+| `serial` | `integer` |
+| `integer` | `integer` |
+| `int` | `integer` |
+| `int4` | `integer` |
+| `year` | `integer` |
+| `int2` | `smallint` |
+| `bigint` | `bigint` |
+| `bigserial` | `bigint` |
+| `real` | `real` |
+| `money` | `decimal` |
+| `double precision` | `double` |
+| `numeric` | `decimal` |
+| `decimal` | `decimal` |
+| `date` | `date` |
+| `time` | `time` |
+| `float8` | `double` |
+| `timestamp` | `timestamp` |
+| `box` | `text` |
+| `circle` | `text` |
+| `polygon` | `text` |
+| `path` | `text` |
+| `line` | `text` |
+| `lseg` | `text` |
+| `xml` | `text` |
+| `tsquery` | `text` |
+| `timestamptz` | `text` |
+| `timetz` | `text` |
+| `varbit` | `text` |
+| `float4` | `real` |
+| `point` | `text` |
+| `_bool` | `text` |
+| `_bit` | `text` |
+| `_box` | `text` |
+| `_bpchar` | `text` |
+| `_bytea` | `text` |
+| `_char` | `text` |
+| `_cidr` | `text` |
+| `_circle` | `text` |
+| `_date` | `text` |
+| `_float4` | `text` |
+| `_float8` | `text` |
+| `_int2` | `text` |
+| `_int4` | `text` |
+| `_int8` | `text` |
+| `_json` | `text` |
+| `_jsonb` | `text` |
+| `_line` | `text` |
+| `_lseg` | `text` |
+| `_macaddr` | `text` |
+| `_macaddr8` | `text` |
+| `_money` | `text` |
+| `_pg_lsn` | `text` |
+| `_point` | `text` |
+| `_polygon` | `text` |
+| `_time` | `text` |
+| `_uuid` | `text` |
+| `_varbit` | `text` |
+| `_varchar` | `text` |
+| `_xml` | `text` |
+| `_timestamp` | `text` |
+| `_path` | `text` |
+| `_tsquery` | `text` |
+| `_tsvector` | `text` |
+| `_txid_snapshot` | `text` |
+| `char` | `varchar` |
+| `timestamp with time zone` | `text` |
+| `time with time zone` | `text` |
+
+### DuckDB → Postgres
+
+| Type | Becomes |
+|---|---|
+| `boolean` | `boolean` |
+| `tinyint` | `smallint` |
+| `smallint` | `smallint` |
+| `integer` | `integer` |
+| `bigint` | `bigint` |
+| `hugeint` | `numeric` |
+| `utinyint` | `smallint` |
+| `usmallint` | `integer` |
+| `uinteger` | `bigint` |
+| `ubigint` | `numeric` |
+| `uhugeint` | `numeric` |
+| `float` | `real` |
+| `double` | `double precision` |
+| `decimal` | `numeric` |
+| `bignum` | `numeric` |
+| `varchar` | `varchar` |
+| `blob` | `bytea` |
+| `date` | `date` |
+| `time` | `time` |
+| `time with time zone` | `timetz` |
+| `timestamp` | `timestamp` |
+| `timestamp_s` | `timestamp` |
+| `timestamp_ms` | `timestamp` |
+| `timestamp_ns` | `timestamp` |
+| `timestamp with time zone` | `timestamptz` |
+| `interval` | `text` |
+| `uuid` | `uuid` |
+| `json` | `json` |
+| `bit` | `text` |
+| `enum` | `varchar` |
+| `struct` | `text` |
+| `map` | `text` |
+| `list` | `text` |
+| `array` | `text` |
+| `union` | `text` |
+
+### SQLite → Postgres
+
+| Type | Becomes |
+|---|---|
+| `integer` | `bigint` |
+| `int` | `bigint` |
+| `bigint` | `bigint` |
+| `smallint` | `smallint` |
+| `tinyint` | `smallint` |
+| `mediumint` | `integer` |
+| `int2` | `smallint` |
+| `int8` | `bigint` |
+| `unsigned big int` | `numeric` |
+| `boolean` | `boolean` |
+| `text` | `text` |
+| `clob` | `text` |
+| `varchar` | `varchar` |
+| `char` | `char` |
+| `character` | `char` |
+| `nvarchar` | `varchar` |
+| `nchar` | `char` |
+| `varying character` | `varchar` |
+| `native character` | `char` |
+| `real` | `double precision` |
+| `double` | `double precision` |
+| `double precision` | `double precision` |
+| `float` | `double precision` |
+| `numeric` | `numeric` |
+| `decimal` | `numeric` |
+| `date` | `date` |
+| `datetime` | `timestamp` |
+| `timestamp` | `timestamp` |
+| `time` | `time` |
+| `blob` | `bytea` |
+| `json` | `json` |

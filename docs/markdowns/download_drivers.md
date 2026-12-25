@@ -14,6 +14,8 @@ The JDBC drivers for the rosetta supported databases can be downloaded from the 
 - [Redshift JDBC 2.3.1](https://s3.amazonaws.com/redshift-downloads/drivers/jdbc/2.3.1/redshift-jdbc42-2.3.1.jar)
 - [DuckDB JDBC 2.0.1.0](https://repo1.maven.org/maven2/org/duckdb/duckdb_jdbc/2.0.1.0/duckdb_jdbc-2.0.1.0.jar)
 - [Databricks JDBC 3.5.0](https://repo1.maven.org/maven2/com/databricks/databricks-jdbc/3.5.0/databricks-jdbc-3.5.0.jar)
+- [DuckDB JDBC 1.5.6.0](https://repo1.maven.org/maven2/org/duckdb/duckdb_jdbc/1.5.6.0/duckdb_jdbc-1.5.6.0.jar), for database files that programs on DuckDB 1.x open as well (see [drivers](drivers.md), "Two versions of one driver")
+- [SQLite JDBC 3.55.0.0](https://repo1.maven.org/maven2/org/xerial/sqlite-jdbc/3.55.0.0/sqlite-jdbc-3.55.0.0.jar)
 
 Put a driver that is a single `.jar` straight into the drivers folder. A driver made of several jars goes into a subfolder of its own. Each driver is loaded separately, so drivers that bring their own copies of the same libraries (for example BigQuery and Google Cloud Spanner) can be installed side by side. See [drivers](drivers.md).
 

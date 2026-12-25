@@ -38,6 +38,7 @@ dependencies {
     testImplementation 'com.oracle.database.jdbc:ojdbc11:23.26.4.0.0'
     testImplementation 'com.ibm.db2:jcc:12.1.5.0'
     testImplementation 'org.duckdb:duckdb_jdbc:2.0.1.0'
+    testImplementation 'org.xerial:sqlite-jdbc:3.55.0.0'
 
     // The older integration tests still use JUnit 4 assertions.
     testImplementation libs.junit4

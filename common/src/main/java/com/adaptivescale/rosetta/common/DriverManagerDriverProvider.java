@@ -18,7 +18,7 @@ public class DriverManagerDriverProvider implements JDBCDriverProvider {
     public Driver getDriver(Connection connection) throws SQLException {
         DriverFolder folder = DriverFolder.current();
         if (folder != null) {
-            Driver driver = folder.findDriver(connection.getUrl());
+            Driver driver = folder.findDriver(connection.getUrl(), connection.getDriver());
             if (driver != null) {
                 return driver;
             }

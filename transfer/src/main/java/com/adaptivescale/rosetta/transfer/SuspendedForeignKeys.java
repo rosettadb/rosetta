@@ -95,6 +95,11 @@ final class SuspendedForeignKeys {
     void drop(Connection target, boolean transactional) {
         for (ForeignKey foreignKey : planned) {
             String sql = ddl.dropForeignKey(foreignKey);
+            if (sql == null || sql.isBlank()) {
+                // The database has no statement that takes a foreign key away (DuckDB, SQLite);
+                // its DDL generator has said so. The key, if the table has it, stays in place.
+                continue;
+            }
             try {
                 run(target, sql, transactional);
                 dropped.add(foreignKey);

@@ -9,6 +9,7 @@ import com.adaptivescale.rosetta.common.models.input.Connection;
 import com.adaptivescale.rosetta.transfer.TableTransferResult;
 import com.adaptivescale.rosetta.transfer.TableTransferResult.Status;
 import com.adaptivescale.rosetta.transfer.TransferFactory;
+import com.adaptivescale.rosetta.transfer.TransferListener;
 import com.adaptivescale.rosetta.transfer.TransferOptions;
 import com.adaptivescale.rosetta.transfer.TransferResult;
 import com.adaptivescale.rosetta.transfer.converter.ColumnInfo;
@@ -23,6 +24,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -323,6 +325,91 @@ class DefaultTransferTest {
                 model(table("ITEM")), model(table("ITEM")));
 
         assertEquals("#42", single(target, "SELECT CODE FROM ITEM"));
+    }
+
+    @Test
+    void theListenerHearsEveryStepOfATable() throws Exception {
+        Connection source = database("listener_src");
+        Connection target = database("listener_tgt");
+        run(source, "CREATE TABLE ITEM (ID INT);"
+                + "INSERT INTO ITEM VALUES (1), (2), (3), (4), (5);"
+                + "CREATE TABLE FILLED (ID INT); INSERT INTO FILLED VALUES (1);"
+                + "CREATE TABLE GONE (ID INT)");
+        run(target, "CREATE TABLE ITEM (ID INT); CREATE TABLE FILLED (ID INT); INSERT INTO FILLED VALUES (9)");
+        List<String> heard = new ArrayList<>();
+        TransferListener listener = new TransferListener() {
+            @Override
+            public void planned(List<String> tables) {
+                heard.add("planned " + tables);
+            }
+
+            @Override
+            public void tableStarted(String table) {
+                heard.add("started " + table);
+            }
+
+            @Override
+            public void countingRows(String table) {
+                heard.add("counting " + table);
+            }
+
+            @Override
+            public void rowsCounted(String table, long total) {
+                heard.add("counted " + table + " " + total);
+            }
+
+            @Override
+            public void rowsCopied(String table, long rows) {
+                heard.add("copied " + table + " " + rows);
+            }
+
+            @Override
+            public void tableFinished(TableTransferResult result) {
+                heard.add("finished " + result.getTableName() + " " + result.getStatus() + " " + result.getRows());
+            }
+        };
+
+        transfer(source, target, new ConverterRegistry(List.of()),
+                new TransferOptions().setBatchSize(2).setCountRows(true).setListener(listener),
+                model(table("ITEM"), table("FILLED"), table("GONE")), model(table("ITEM"), table("FILLED")));
+
+        assertEquals(List.of(
+                "planned [ITEM, FILLED]",
+                "finished GONE FAILED 0",
+                "started ITEM",
+                "counting ITEM",
+                "counted ITEM 5",
+                "copied ITEM 2",
+                "copied ITEM 4",
+                "copied ITEM 5",
+                "finished ITEM COPIED 5",
+                "started FILLED",
+                "finished FILLED SKIPPED 0"), heard);
+    }
+
+    @Test
+    void rowsAreNotCountedUnlessAskedFor() throws Exception {
+        Connection source = database("nocount_src");
+        Connection target = database("nocount_tgt");
+        run(source, "CREATE TABLE ITEM (ID INT); INSERT INTO ITEM VALUES (1)");
+        run(target, "CREATE TABLE ITEM (ID INT)");
+        List<String> heard = new ArrayList<>();
+        TransferListener listener = new TransferListener() {
+            @Override
+            public void countingRows(String table) {
+                heard.add("counting " + table);
+            }
+
+            @Override
+            public void rowsCopied(String table, long rows) {
+                heard.add("copied " + table + " " + rows);
+            }
+        };
+
+        transfer(source, target, new ConverterRegistry(List.of()), new TransferOptions().setListener(listener),
+                model(table("ITEM")), model(table("ITEM")));
+
+        assertEquals(List.of("copied ITEM 1"), heard);
     }
 
     private static TransferResult transfer(Connection source, Connection target, ConverterRegistry converters,

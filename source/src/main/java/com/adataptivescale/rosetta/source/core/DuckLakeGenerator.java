@@ -135,6 +135,7 @@ public class DuckLakeGenerator implements Generator<Database, Connection> {
         temp.setDbType("duckdb");
         temp.setUserName(original.getUserName());
         temp.setPassword(original.getPassword());
+        temp.setDriver(original.getDriver());
         Driver driver = driverProvider.getDriver(temp);
 
         // Use auth if you support it; for local duckdb it’s usually empty
