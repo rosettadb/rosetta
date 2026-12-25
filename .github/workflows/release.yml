@@ -18,9 +18,27 @@ jobs:
       - name: Run tests
         run: ./gradlew test
 
+      # Before the build, so that the packages carry the version of the branch.
+      - name: Update Version
+        run: 'BRANCH_NAME=${{ github.ref_name }} scripts/update_version.sh'
+        shell: bash
+
       - name: Build binaries
         run: ./gradlew binary:runtimeZip binary:runtimeZipWithDrivers
 
-      - name: Update Version
-        run: 'BRANCH_NAME=${{ github.ref_name }} scripts/update_version.sh'
+      # A branch with a suffix in its version (release-3.0.0-beta.1) publishes that version as a
+      # GitHub pre-release, once. A plain release-x.y.z branch is released from main.
+      - name: Check for a pre-release
+        id: prerelease
+        run: scripts/prerelease_check.sh
+        shell: bash
+
+      - name: Tag pre-release version
+        if: steps.prerelease.outputs.publish == 'true'
+        run: scripts/tag.sh
+        shell: bash
+
+      - name: GitHub pre-release
+        if: steps.prerelease.outputs.publish == 'true'
+        run: 'TOKEN=${{ secrets.GITHUBTOKEN }} scripts/github_release.sh'
         shell: bash

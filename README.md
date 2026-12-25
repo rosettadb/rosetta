@@ -152,6 +152,21 @@ RosettaDB provides a comprehensive set of commands to cover various aspects of d
 - **[generate](docs/markdowns/generate.md)**: Generate Spark code for data transfers (Python or Scala).
 - **[query](docs/markdowns/query.md)**: Explore and query your data using AI-driven capabilities.
 
+## Releasing
+
+Releases are made by CI from the branch name; the version in `build.gradle` is not edited by hand.
+
+- **Pre-release (beta)**: push a branch named `release-<version>` whose version has a suffix, for
+  example `release-3.0.0-beta.1`. CI sets that version, runs the tests, builds the packages, tags
+  `v3.0.0-beta.1` and publishes it on GitHub as a pre-release. It is not "latest": the setup
+  scripts and `releases/latest` skip it, and no Docker image is pushed. Tools that list
+  pre-releases (Rosetta Studio, with its version list set to "all") can install it. Pushing to
+  the same branch again only tests and builds; the next beta is a new branch
+  (`release-3.0.0-beta.2`).
+- **Release**: push a branch named `release-<version>` without a suffix (`release-3.0.0`); CI sets
+  the version. Merging it into `main` runs the tests, builds the packages, pushes the Docker
+  image, tags `v<version>` and publishes the GitHub release.
+
 ## Copyright and License Information
 Unless otherwise specified, all content, including all source code files and documentation files in this repository are:
 

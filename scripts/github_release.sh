@@ -13,13 +13,18 @@ create_release() {
     repo="rosetta"
     token=$TOKEN
     tag="v$APP_VERSION"
+    # A pre-release is never GitHub's "latest": releases/latest and the setup scripts skip it.
+    prerelease=false
+    if is_prerelease; then
+        prerelease=true
+    fi
 
     command="curl -s -o release.json -w '%{http_code}' \
          --request POST \
          --header 'Accept: application/vnd.github.v3+json' \
          --header 'Authorization: token ${token}' \
          --header 'content-type: application/json' \
-         --data '{\"tag_name\": \"${tag}\", \"name\": \"Release ${tag}\", \"body\":\"Release ${tag}\", \"target_commitish\":\"main\"}' \
+         --data '{\"tag_name\": \"${tag}\", \"name\": \"Release ${tag}\", \"body\":\"Release ${tag}\", \"target_commitish\":\"main\", \"prerelease\": ${prerelease}}' \
          https://api.github.com/repos/$user/$repo/releases"
     http_code=`eval $command`
     if [ $http_code == "201" ]; then

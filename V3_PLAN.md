@@ -430,6 +430,11 @@ opened with the DuckDB 1.5.2 that Studio ships.
 
 Totals: common 21, translator 3, ddl 221 (10 skipped), queryhelper 4, transfer 47, cli 69 (7 skipped).
 
+- [x] Pre-releases from CI (D83): `release.yml`, `scripts/prerelease_check.sh` (new),
+      `scripts/version.sh`, `scripts/github_release.sh`, `scripts/docker.sh`, README "Releasing".
+      Checked by a dry run of the scripts without network or git; no Gradle run was needed (no
+      build file or source changed). Not run on GitHub.
+
 ## Progress log
 
 - 2026-12-24: Plan written. Machine: Apple Silicon (arm64), Java 11 (Temurin 11.0.32),

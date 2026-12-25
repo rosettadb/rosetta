@@ -623,8 +623,26 @@ SQLite ↔ DuckDB, the refused decimal), `CapabilitiesServiceTest`. Run with the
 temp folder: `capabilities`, `extract`, `apply --safe-mode` (also refused), `apply --dry-run`,
 `transfer --progress-json`, and the DuckDB driver choice in both directions.
 
+**D83. Pre-releases are published by CI from the branch name** (asked for after the fourth
+round, so that Rosetta Studio can be tried against a v3 CLI before 3.0.0 is out). A branch
+`release-<version>` whose version has a suffix (`release-3.0.0-beta.1`) is published by
+`release.yml` as a GitHub pre-release with the same files as a release: the workflow now sets the
+version before it builds the packages (the tests still run first), and `scripts/prerelease_check.sh`
+lets the tag and release steps run only for a version with a suffix whose tag does not exist yet.
+`scripts/github_release.sh` marks such a version as a pre-release wherever it is run, and
+`scripts/docker.sh` does not push it as `latest`; no Docker image is pushed for a pre-release
+branch. A plain `release-x.y.z` branch and `main` work as before. Studio already lists
+pre-releases when its version list is set to "all" and never installs one as "latest".
+Checked without network or git: the suffix rule, the version read from the branch name, and the
+request `github_release.sh` sends (`"prerelease": true` for `3.0.0-beta.1`, `false` for `3.0.0`).
+
 ## For you to check
 
+- **The pre-release workflow has not run** (D83): GitHub Actions cannot be run from here. The
+  first push of a `release-3.0.0-beta.1` branch is the real test. What it relies on and could not
+  be checked: the workflow's token may push the version commit and the tag (the `main` workflow
+  already pushes tags, the release workflow already pushes the version commit), and
+  `secrets.GITHUBTOKEN` is available to runs on release branches.
 - **Fourth round, not tried against real services**: the DuckDB and SQLite rows for BigQuery,
   DB2, Kinetica, Oracle, Redshift, Snowflake, Spanner and SQL Server come from the same
   construction as the tested ones (D77) but were only run for Postgres and MySQL; those pairs
